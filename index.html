@@ -1,0 +1,3040 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PARTY BOX — 12-in-1 Arcade Party Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            arcade: ['Fredoka', 'ui-rounded', 'system-ui', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#0B0E17',
+            bar: '#121626',
+            card: '#181E34',
+            rim: '#283152',
+            ink: '#F8FAFC',
+            muted: '#94A3B8',
+            coral: '#FF4D6D',
+            cyan: '#00D4FF',
+            amber: '#FBBF24',
+            emerald: '#10B981',
+            violet: '#8B5CF6',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #0B0E17;
+      color: #F8FAFC;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: clip;
+      touch-action: pan-y;
+    }
+    .no-select { user-select: none; -webkit-user-select: none; }
+    .screen-enter { animation: fadeUp 0.22s ease-out both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .btn-3d {
+      font-family: 'Fredoka', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border-radius: 1rem;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-3d:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-shadow, #0f172a) !important; }
+    .btn-coral { background: #FF4D6D; color: #fff; --btn-shadow: #9F1239; box-shadow: 0 5px 0 #9F1239; }
+    .btn-cyan { background: #00D4FF; color: #08101E; --btn-shadow: #0284C7; box-shadow: 0 5px 0 #0284C7; }
+    .btn-emerald { background: #10B981; color: #052016; --btn-shadow: #047857; box-shadow: 0 5px 0 #047857; }
+    .btn-amber { background: #FBBF24; color: #1C1302; --btn-shadow: #B45309; box-shadow: 0 5px 0 #B45309; }
+    .btn-violet { background: #8B5CF6; color: #fff; --btn-shadow: #5B21B6; box-shadow: 0 5px 0 #5B21B6; }
+    .btn-slate { background: #232B47; color: #E2E8F0; --btn-shadow: #111629; box-shadow: 0 5px 0 #111629; }
+
+    .game-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 1.4rem;
+      overflow: hidden;
+      border: 3px solid #283152;
+      background: #181E34;
+      box-shadow: 0 6px 0 #070A12;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+    .game-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #070A12; }
+    .ribbon {
+      position: absolute;
+      top: 12px;
+      right: -28px;
+      width: 108px;
+      text-align: center;
+      transform: rotate(40deg);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 0;
+      letter-spacing: 0.05em;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      z-index: 10;
+    }
+
+    /* 3D Coin Flip */
+    @keyframes coinSpin {
+      0% { transform: rotateY(0deg) scale(1); }
+      50% { transform: rotateY(720deg) scale(1.18); }
+      100% { transform: rotateY(1440deg) scale(1); }
+    }
+    .coin-spin { animation: coinSpin 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Bomb Pulse */
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    .bomb-pulse { animation: bombPulse 0.45s ease-in-out infinite; }
+
+    /* Confetti */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 70;
+      animation: confettiFall linear forwards;
+    }
+
+    /* Music Equalizer Bars */
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.32); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      width: 3px;
+      height: 14px;
+      border-radius: 999px;
+      transform-origin: bottom;
+      animation: eqPulse 1.05s ease-in-out infinite;
+    }
+    .eq-bar-2 { animation-delay: 0.22s; animation-duration: 0.88s; }
+    .eq-bar-3 { animation-delay: 0.44s; animation-duration: 1.18s; }
+
+    /* Wavelength Range Slider */
+    input[type="range"].wave-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #232B47;
+      outline: none;
+    }
+    input[type="range"].wave-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #00D4FF;
+      border: 3px solid #0B0E17;
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink antialiased">
+  <!-- App Shell -->
+  <div id="app-shell" class="mx-auto flex min-h-screen w-full max-w-md flex-col bg-canvas">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 flex items-center justify-between border-b-2 border-rim bg-bar/95 px-4 py-3 backdrop-blur-md">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-back" type="button" class="hidden h-10 w-10 items-center justify-center rounded-xl border-2 border-rim bg-card text-lg font-bold text-ink active:scale-95" aria-label="Back">←</button>
+        <button id="btn-brand" type="button" class="flex items-center gap-2 text-left">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-coral to-violet font-arcade text-lg font-bold text-white shadow-md">P</span>
+          <div>
+            <div id="header-title" class="font-arcade text-xl font-bold leading-none tracking-wide text-ink">PARTY BOX</div>
+            <div id="header-sub" class="text-[10px] font-bold uppercase tracking-widest text-cyan">12-IN-1 ARCADE HUB</div>
+          </div>
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-music" type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-cyan/50 bg-card active:scale-95 transition" aria-label="Toggle Background Music" title="Background Music">
+          <span id="music-eq" class="flex items-end gap-[2.5px] h-3.5">
+            <span class="eq-bar bg-cyan"></span>
+            <span class="eq-bar eq-bar-2 bg-emerald"></span>
+            <span class="eq-bar eq-bar-3 bg-cyan"></span>
+          </span>
+          <span id="music-off" class="hidden text-base text-muted opacity-70">🎵</span>
+        </button>
+        <button id="btn-sound" type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-rim bg-card text-lg active:scale-95" aria-label="Toggle Sound" title="Sound Effects">🔊</button>
+      </div>
+    </header>
+
+    <!-- Error Recovery Banner -->
+    <div id="error-banner" class="hidden bg-coral/20 border-b border-coral px-4 py-2 text-xs font-bold text-coral flex items-center justify-between">
+      <span>Recovered from a minor hiccup.</span>
+      <button id="btn-recover-menu" type="button" class="underline">Menu</button>
+    </div>
+
+    <!-- Main Dynamic Content -->
+    <main id="root" class="flex flex-1 flex-col px-4 pt-4 pb-32"></main>
+  </div>
+
+  <!-- Sticky Bottom Arcade Dock (Visible on Menu) -->
+  <div id="bottom-dock" class="fixed bottom-0 left-0 right-0 z-30 mx-auto max-w-md border-t-2 border-rim bg-bar/95 px-5 py-2.5 backdrop-blur-md">
+    <div class="grid grid-cols-2 gap-4">
+      <!-- Coral Players Pawn -->
+      <button id="dock-players" type="button" class="group flex items-center justify-center gap-3 rounded-2xl border-2 border-coral/40 bg-card px-3 py-2 active:scale-95 transition">
+        <div class="relative flex h-11 w-11 items-center justify-center">
+          <svg viewBox="0 0 48 48" class="h-11 w-11 drop-shadow">
+            <circle cx="24" cy="14" r="9" fill="#FF4D6D" />
+            <path d="M9 42 C9 30 16 25 24 25 C32 25 39 30 39 42 Z" fill="#FF4D6D" />
+          </svg>
+          <span id="dock-players-count" class="font-arcade absolute bottom-1 text-xs font-bold text-white">5</span>
+        </div>
+        <div class="text-left">
+          <div class="font-arcade text-sm font-bold leading-none text-coral">PLAYERS</div>
+          <div class="text-[10px] font-bold text-muted">EDIT CREW</div>
+        </div>
+      </button>
+
+      <!-- Neon Cyan Game Controller -->
+      <button id="dock-played" type="button" class="group flex items-center justify-center gap-3 rounded-2xl border-2 border-cyan/40 bg-card px-3 py-2 active:scale-95 transition">
+        <div class="relative flex h-11 w-12 items-center justify-center">
+          <svg viewBox="0 0 56 40" class="h-10 w-12 drop-shadow">
+            <path d="M12 8 H44 C50 8 54 14 54 22 C54 31 48 36 42 36 C38 36 35 32 33 29 H23 C21 32 18 36 14 36 C8 36 2 31 2 22 C2 14 6 8 12 8 Z" fill="#00D4FF" />
+            <rect x="8" y="18" width="9" height="3" rx="1.5" fill="#08101E" />
+            <rect x="11" y="15" width="3" height="9" rx="1.5" fill="#08101E" />
+            <circle cx="43" cy="16" r="2.2" fill="#FF4D6D" />
+            <circle cx="47" cy="20" r="2.2" fill="#FBBF24" />
+            <circle cx="39" cy="20" r="2.2" fill="#10B981" />
+            <circle cx="43" cy="24" r="2.2" fill="#8B5CF6" />
+            <rect x="20" y="14" width="16" height="11" rx="4" fill="#0B0E17" />
+          </svg>
+          <span id="dock-played-count" class="font-arcade absolute text-[11px] font-bold text-cyan" style="top: 13px;">0</span>
+        </div>
+        <div class="text-left">
+          <div class="font-arcade text-sm font-bold leading-none text-cyan">PLAYED</div>
+          <div class="text-[10px] font-bold text-muted">STATS</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div id="modal-panel" class="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border-2 border-rim bg-bar p-5 shadow-2xl"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 z-50 hidden -translate-x-1/2 rounded-full border-2 border-cyan bg-bar px-4 py-2 font-arcade text-xs font-bold text-ink shadow-xl"></div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, PLAYER PALETTE & GAME METADATA
+    // =========================================================================
+    const PLAYER_COLORS = [
+      '#FF4D6D', '#00D4FF', '#FBBF24', '#10B981', '#8B5CF6', '#EC4899',
+      '#84CC16', '#38BDF8', '#FB923C', '#14B8A6', '#F43F5E', '#818CF8'
+    ];
+
+    const STORAGE_KEYS = {
+      players: 'pb_players_v3',
+      played: 'pb_played_v3',
+      wins: 'pb_wins_v3',
+      music: 'pb_music_v3',
+    };
+
+    const GAMES = [
+      {
+        id: 'impostor', name: 'IMPOSTOR', cat: 'deduction', players: '3–12P', time: '5–10m',
+        accent: '#FF4D6D', btnClass: 'btn-coral', ribbon: 'POPULAR!', ribbonBg: '#FF4D6D',
+        bg: 'linear-gradient(145deg,#4C1028,#14192B)',
+        steps: [
+          'Every player holds the card privately to see their secret word.',
+          'In Similar Word mode, nobody knows who the Impostor is—even the Impostor thinks they might be a Civilian!',
+          'In Blank Card mode, the Impostor is told their role and given the Category as a hint.',
+          'Take turns giving a 1-sentence clue without saying the word, then debate and vote!'
+        ],
+        inside: '7 categories (including the 120-word Indian Party pack!), 150+ curated word pairs, Similar Word (hidden role) & Blank Card (category hint) modes, discussion timer.',
+        win: 'Civilians win by voting out all Impostors. Impostors win if they survive to parity.',
+        tip: 'Don\'t be too obvious on round 1 or the Impostor will figure out your word!',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <g opacity="0.16" fill="#FF4D6D"><polygon points="100,100 0,0 45,0"/><polygon points="100,100 90,0 135,0"/><polygon points="100,100 175,0 200,30"/><polygon points="100,100 200,85 200,130"/><polygon points="100,100 0,70 0,120"/></g>
+          <!-- Left Innocent Crewmate -->
+          <g transform="translate(42,102) rotate(-8)">
+            <path d="M-24 54 C-24 14 -14 2 0 2 C14 2 24 14 24 54 Z" fill="#00D4FF" stroke="#0B0E17" stroke-width="5"/>
+            <circle cx="0" cy="-14" r="19" fill="#00D4FF" stroke="#0B0E17" stroke-width="5"/>
+            <rect x="-12" y="-21" width="24" height="11" rx="5.5" fill="#E0F2FE" stroke="#0B0E17" stroke-width="3.5"/>
+            <circle cx="-4" cy="-15.5" r="2.5" fill="#0B0E17"/><circle cx="5" cy="-15.5" r="2.5" fill="#0B0E17"/>
+          </g>
+          <!-- Right Innocent Crewmate -->
+          <g transform="translate(158,102) rotate(8)">
+            <path d="M-24 54 C-24 14 -14 2 0 2 C14 2 24 14 24 54 Z" fill="#10B981" stroke="#0B0E17" stroke-width="5"/>
+            <circle cx="0" cy="-14" r="19" fill="#10B981" stroke="#0B0E17" stroke-width="5"/>
+            <rect x="-12" y="-21" width="24" height="11" rx="5.5" fill="#D1FAE5" stroke="#0B0E17" stroke-width="3.5"/>
+            <circle cx="-5" cy="-15.5" r="2.5" fill="#0B0E17"/><circle cx="4" cy="-15.5" r="2.5" fill="#0B0E17"/>
+          </g>
+          <!-- Center Hero Impostor -->
+          <g transform="translate(100,98)">
+            <path d="M-38 66 C-38 14 -22 -2 0 -2 C22 -2 38 14 38 66 Z" fill="#FF4D6D" stroke="#0B0E17" stroke-width="6"/>
+            <path d="M-24 66 C-24 28 -14 14 0 14" fill="none" stroke="#FF8FA3" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+            <circle cx="0" cy="-22" r="29" fill="#FF4D6D" stroke="#0B0E17" stroke-width="6"/>
+            <path d="M-18 -38 A18 18 0 0 1 8 -43" fill="none" stroke="#FFB3C1" stroke-width="4" stroke-linecap="round"/>
+            <rect x="-21" y="-31" width="42" height="17" rx="8.5" fill="#0B0E17" stroke="#0B0E17" stroke-width="3"/>
+            <ellipse cx="-8" cy="-22.5" rx="4.5" ry="3.5" fill="#FBBF24"/>
+            <ellipse cx="9" cy="-22.5" rx="4.5" ry="3.5" fill="#FBBF24"/>
+            <line x1="-15" y1="-28" x2="-2" y2="-25" stroke="#FF4D6D" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="16" y1="-28" x2="3" y2="-25" stroke="#FF4D6D" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Secret ? Card -->
+            <g transform="translate(22,22) rotate(14)">
+              <rect x="-15" y="-20" width="30" height="40" rx="6" fill="#F8FAFC" stroke="#0B0E17" stroke-width="4"/>
+              <text x="0" y="9" text-anchor="middle" fill="#FF4D6D" font-family="Fredoka" font-size="24" font-weight="700">?</text>
+            </g>
+          </g>
+          <path d="M32 34 L36 42 L44 46 L36 50 L32 58 L28 50 L20 46 L28 42 Z" fill="#FBBF24"/>
+          <circle cx="166" cy="40" r="4" fill="#00D4FF"/>
+        </svg>`
+      },
+      {
+        id: 'spy', name: 'SPY LOCATION', cat: 'deduction', players: '3–12P', time: '6–12m',
+        accent: '#10B981', btnClass: 'btn-emerald', ribbon: 'POPULAR!', ribbonBg: '#10B981',
+        bg: 'linear-gradient(145deg,#07382B,#11192C)',
+        steps: [
+          'Everyone privately views the secret Location and their unique Role.',
+          'One player is the Spy and only sees "YOU ARE THE SPY".',
+          'Ask each other clever questions about the place without giving it away.',
+          'Vote out the suspect. If caught, the Spy gets 1 last guess at the Location!'
+        ],
+        inside: '18 vivid locations with 6 unique roles each, countdown timer, Spy comeback guess.',
+        win: 'Locals win by catching the Spy AND blocking their final guess. Spy wins otherwise.',
+        tip: 'As the Spy, ask broad questions like "Would you bring a kid here?"',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Radar Rings & Grid -->
+          <circle cx="100" cy="88" r="76" fill="none" stroke="#10B981" stroke-width="2.5" opacity="0.22"/>
+          <circle cx="100" cy="88" r="52" fill="none" stroke="#10B981" stroke-width="2.5" opacity="0.32"/>
+          <circle cx="100" cy="88" r="28" fill="none" stroke="#34D399" stroke-width="2" opacity="0.4"/>
+          <path d="M100 88 L156 36 A76 76 0 0 1 174 88 Z" fill="#10B981" opacity="0.22"/>
+          <line x1="100" y1="12" x2="100" y2="164" stroke="#10B981" stroke-width="1.5" opacity="0.22"/>
+          <line x1="24" y1="88" x2="176" y2="88" stroke="#10B981" stroke-width="1.5" opacity="0.22"/>
+          <!-- Folded Map Card -->
+          <g transform="translate(100,96) rotate(-6)">
+            <polygon points="-58,-34 -18,-44 18,-34 58,-44 58,34 18,44 -18,34 -58,44" fill="#1E293B" stroke="#0B0E17" stroke-width="5" stroke-linejoin="round"/>
+            <polygon points="-18,-44 18,-34 18,44 -18,34" fill="#27364F"/>
+            <path d="M-42 16 Q-12 -14 14 4 T46 -18" fill="none" stroke="#34D399" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/>
+          </g>
+          <!-- Glowing Location Pin -->
+          <g transform="translate(100,72)">
+            <ellipse cx="0" cy="46" rx="18" ry="6" fill="#0B0E17" opacity="0.5"/>
+            <path d="M0 -34 C-22 -34 -38 -18 -38 3 C-38 28 0 46 0 46 C0 46 38 28 38 3 C38 -18 22 -34 0 -34 Z" fill="#10B981" stroke="#0B0E17" stroke-width="5.5"/>
+            <path d="M-24 -6 A24 24 0 0 1 -6 -24" fill="none" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="16" fill="#0B0E17"/>
+            <!-- Mini Spy Hat & Shades inside Pin -->
+            <path d="M-11 -2 Q0 -7 11 -2 L8 -10 Q0 -12 -8 -10 Z" fill="#FBBF24"/>
+            <rect x="-9" y="1" width="7.5" height="5" rx="2" fill="#34D399"/>
+            <rect x="1.5" y="1" width="7.5" height="5" rx="2" fill="#34D399"/>
+          </g>
+          <circle cx="152" cy="48" r="5" fill="#FBBF24"/>
+          <circle cx="44" cy="48" r="4" fill="#34D399"/>
+        </svg>`
+      },
+      {
+        id: 'oddq', name: 'ODD QUESTION', cat: 'deduction', players: '3–12P', time: '5–8m',
+        accent: '#8B5CF6', btnClass: 'btn-violet', ribbon: '', ribbonBg: '',
+        bg: 'linear-gradient(145deg,#32155C,#13192D)',
+        steps: [
+          'Pass the phone: each player secretly types an answer to their prompt.',
+          'Everyone gets the same real question—except 1 Impostor who gets a sneaky decoy.',
+          'All answers are revealed in random order alongside the REAL question.',
+          'Spot the answer that feels slightly off and vote out the liar!'
+        ],
+        inside: '20 sneaky real-vs-decoy question pairs with randomized answer reveal.',
+        win: 'Crew wins by voting out the Impostor. Impostor wins by blending in.',
+        tip: 'Keep your answer slightly vague if you suspect you might be the Impostor.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <g opacity="0.16" fill="#A78BFA"><polygon points="100,100 10,0 55,0"/><polygon points="100,100 145,0 190,0"/><polygon points="100,100 200,90 200,140"/><polygon points="100,100 0,90 0,140"/></g>
+          <!-- Back Speech Bubble (Cyan) -->
+          <g transform="translate(56,74) rotate(-10)">
+            <rect x="-36" y="-28" width="72" height="52" rx="16" fill="#00D4FF" stroke="#0B0E17" stroke-width="5"/>
+            <polygon points="-16,24 -2,24 -22,38" fill="#00D4FF" stroke="#0B0E17" stroke-width="4" stroke-linejoin="round"/>
+            <line x1="-18" y1="-8" x2="18" y2="-8" stroke="#0B0E17" stroke-width="5" stroke-linecap="round"/>
+            <line x1="-18" y1="6" x2="8" y2="6" stroke="#0B0E17" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <!-- Right Speech Bubble (Amber) -->
+          <g transform="translate(144,72) rotate(11)">
+            <rect x="-36" y="-28" width="72" height="52" rx="16" fill="#FBBF24" stroke="#0B0E17" stroke-width="5"/>
+            <polygon points="16,24 2,24 22,38" fill="#FBBF24" stroke="#0B0E17" stroke-width="4" stroke-linejoin="round"/>
+            <text x="0" y="10" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="32" font-weight="700">!</text>
+          </g>
+          <!-- Front Hero Purple Bubble -->
+          <g transform="translate(100,108)">
+            <rect x="-46" y="-36" width="92" height="68" rx="22" fill="#8B5CF6" stroke="#0B0E17" stroke-width="6"/>
+            <path d="M-30 -24 H16" stroke="#DDD6FE" stroke-width="4.5" stroke-linecap="round" opacity="0.65"/>
+            <polygon points="-16,32 4,32 -22,50" fill="#8B5CF6" stroke="#0B0E17" stroke-width="5" stroke-linejoin="round"/>
+            <text x="0" y="15" text-anchor="middle" fill="#FFFFFF" font-family="Fredoka" font-size="48" font-weight="700">?</text>
+          </g>
+          <path d="M164 134 L168 140 L174 144 L168 148 L164 154 L160 148 L154 144 L160 140 Z" fill="#FF4D6D"/>
+        </svg>`
+      },
+      {
+        id: 'mafia', name: 'MAFIA', cat: 'deduction', players: '4–12P', time: '10–20m',
+        accent: '#F43F5E', btnClass: 'btn-coral', ribbon: '', ribbonBg: '',
+        bg: 'linear-gradient(145deg,#420D1B,#0F1424)',
+        steps: [
+          'Everyone secretly checks their role: Mafia, Doctor, Detective, or Villager.',
+          'During Night, every alive player takes a private turn so nobody knows who has a power.',
+          'Mafia picks a target, Doctor protects someone, Detective checks a suspect.',
+          'Read the Morning Report, debate, and vote out a suspect each Day.'
+        ],
+        inside: 'Full Night/Day pass-and-play loop with Mafia, Doctor, Detective & Villager roles.',
+        win: 'Town wins when all Mafia are eliminated. Mafia wins when they equal or outnumber Town.',
+        tip: 'Villagers still tap Continue at night—take 2 seconds so you look just like a power role.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Moon & Night Skyline -->
+          <circle cx="100" cy="78" r="56" fill="#FBBF24" opacity="0.22"/>
+          <circle cx="100" cy="78" r="42" fill="#FBBF24" stroke="#0B0E17" stroke-width="4"/>
+          <rect x="14" y="106" width="24" height="60" fill="#181E34"/>
+          <rect x="160" y="98" width="28" height="68" fill="#181E34"/>
+          <!-- Playing Card Behind -->
+          <g transform="translate(148,118) rotate(16)">
+            <rect x="-20" y="-28" width="40" height="56" rx="7" fill="#F8FAFC" stroke="#0B0E17" stroke-width="4.5"/>
+            <text x="0" y="10" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="28" font-weight="700">♠</text>
+          </g>
+          <!-- Mafia Coat & Collar -->
+          <path d="M38 170 C42 126 68 112 100 112 C132 112 158 126 162 170 Z" fill="#1E293B" stroke="#0B0E17" stroke-width="6"/>
+          <polygon points="82,114 100,152 118,114" fill="#F8FAFC" stroke="#0B0E17" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="94,118 106,118 104,148 100,155 96,148" fill="#F43F5E"/>
+          <!-- Shadowed Face + Glowing Eyes -->
+          <ellipse cx="100" cy="96" rx="34" ry="24" fill="#0B0E17"/>
+          <path d="M77 95 Q85 90 93 96 Q85 101 77 95 Z" fill="#FBBF24"/>
+          <path d="M123 95 Q115 90 107 96 Q115 101 123 95 Z" fill="#FBBF24"/>
+          <!-- Iconic Fedora Hat -->
+          <ellipse cx="100" cy="80" rx="64" ry="15" fill="#1E293B" stroke="#0B0E17" stroke-width="5.5"/>
+          <path d="M58 76 L68 38 Q100 48 132 38 L142 76 Z" fill="#29354D" stroke="#0B0E17" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M61 66 Q100 74 139 66 L141 75 Q100 83 59 75 Z" fill="#F43F5E" stroke="#0B0E17" stroke-width="3.5"/>
+        </svg>`
+      },
+      {
+        id: 'wavelength', name: 'WAVELENGTH', cat: 'bluff', players: '2–12P', time: '8–12m',
+        accent: '#00D4FF', btnClass: 'btn-cyan', ribbon: '', ribbonBg: '',
+        bg: 'linear-gradient(145deg,#083354,#11182C)',
+        steps: [
+          'The Psychic secretly peeks at the target zone on an opposite spectrum.',
+          'The Psychic gives ONE clue to hint where the target sits.',
+          'The group slides the dial (and fine-tunes ±1°) to match the Psychic\'s mind.',
+          'Score 4 pts for bullseye, 3 pts close, 2 pts near!'
+        ],
+        inside: '24 hilarious opposite spectrums, interactive dial with ±1° precision buttons.',
+        win: 'Score the highest points across rounds as rotating Psychics.',
+        tip: 'Think about how your specific friends rate things, not just textbook definitions.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Soundwave Arcs -->
+          <path d="M40 54 A78 78 0 0 1 160 54" fill="none" stroke="#00D4FF" stroke-width="4" stroke-linecap="round" opacity="0.25"/>
+          <path d="M58 68 A56 56 0 0 1 142 68" fill="none" stroke="#00D4FF" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+          <!-- Outer Dial Shell -->
+          <path d="M24 134 A76 76 0 0 1 176 134 Z" fill="#1E293B" stroke="#0B0E17" stroke-width="6" stroke-linejoin="round"/>
+          <!-- Color Scoring Wedges -->
+          <path d="M100 134 L62 66 A76 76 0 0 1 142 68 Z" fill="#FBBF24" stroke="#0B0E17" stroke-width="3"/>
+          <path d="M100 134 L82 60 A76 76 0 0 1 124 62 Z" fill="#FF4D6D" stroke="#0B0E17" stroke-width="3"/>
+          <path d="M100 134 L94 58 A76 76 0 0 1 110 59 Z" fill="#00D4FF" stroke="#0B0E17" stroke-width="3"/>
+          <!-- Inner Rim -->
+          <path d="M24 134 A76 76 0 0 1 176 134" fill="none" stroke="#0B0E17" stroke-width="6"/>
+          <line x1="20" y1="134" x2="180" y2="134" stroke="#0B0E17" stroke-width="6" stroke-linecap="round"/>
+          <!-- Chunky Needle -->
+          <g transform="translate(100,134) rotate(16)">
+            <polygon points="-7,0 0,-74 7,0" fill="#F8FAFC" stroke="#0B0E17" stroke-width="4.5" stroke-linejoin="round"/>
+          </g>
+          <circle cx="100" cy="134" r="16" fill="#FF4D6D" stroke="#0B0E17" stroke-width="5"/>
+          <circle cx="100" cy="134" r="6" fill="#F8FAFC"/>
+          <path d="M158 46 L162 53 L169 57 L162 61 L158 68 L154 61 L147 57 L154 53 Z" fill="#FBBF24"/>
+        </svg>`
+      },
+      {
+        id: 'bomb', name: 'WORD BOMB', cat: 'fast', players: '2–12P', time: '3–6m',
+        accent: '#FBBF24', btnClass: 'btn-amber', ribbon: '', ribbonBg: '',
+        bg: 'linear-gradient(145deg,#4A2F06,#161B2E)',
+        steps: [
+          'A random category (and optional starting letter) appears as the fuse lights!',
+          'Shout a valid answer out loud and tap PASS to hand the phone to the next player.',
+          'The fuse ticks faster and faster—don\'t be holding it when it explodes!',
+          'Play 3-Strike or Sudden Death until 1 survivor remains.'
+        ],
+        inside: '25 fast categories, optional starting-letter mode, accelerating Web Audio fuse.',
+        win: 'Be the last player standing!',
+        tip: 'Keep a backup word ready before the phone even reaches your hands.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <g opacity="0.18" fill="#FBBF24"><polygon points="100,100 0,0 45,0"/><polygon points="100,100 95,0 140,0"/><polygon points="100,100 200,30 200,85"/><polygon points="100,100 0,80 0,130"/></g>
+          <!-- Floating Letter Tiles -->
+          <g transform="translate(40,62) rotate(-18)"><rect x="-16" y="-16" width="32" height="32" rx="8" fill="#00D4FF" stroke="#0B0E17" stroke-width="4"/><text x="0" y="9" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="22" font-weight="700">A</text></g>
+          <g transform="translate(162,120) rotate(14)"><rect x="-15" y="-15" width="30" height="30" rx="8" fill="#FF4D6D" stroke="#0B0E17" stroke-width="4"/><text x="0" y="8" text-anchor="middle" fill="#FFF" font-family="Fredoka" font-size="20" font-weight="700">Z</text></g>
+          <!-- Fuse Rope -->
+          <path d="M112 64 Q130 34 152 44" fill="none" stroke="#FBBF24" stroke-width="8" stroke-linecap="round"/>
+          <path d="M112 64 Q130 34 152 44" fill="none" stroke="#0B0E17" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+          <!-- Bomb Cap & Body -->
+          <rect x="82" y="56" width="28" height="16" rx="5" transform="rotate(14 96 64)" fill="#334155" stroke="#0B0E17" stroke-width="5"/>
+          <circle cx="92" cy="112" r="46" fill="#1E293B" stroke="#0B0E17" stroke-width="6.5"/>
+          <path d="M64 94 A32 32 0 0 1 92 78" fill="none" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="70" cy="108" r="4.5" fill="#94A3B8"/>
+          <!-- Comic Explosion Spark -->
+          <g transform="translate(154,44)">
+            <polygon points="0,-24 7,-9 23,-14 12,0 24,13 8,10 2,25 -6,10 -22,13 -11,0 -21,-14 -6,-9" fill="#FF4D6D" stroke="#0B0E17" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="0,-13 4,-4 13,-7 7,0 13,8 4,5 0,14 -4,5 -13,8 -7,0 -13,-7 -4,-4" fill="#FBBF24"/>
+            <circle cx="0" cy="0" r="5" fill="#FFF"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'fakeart', name: 'FAKE ARTIST', cat: 'deduction', players: '3–10P', time: '6–10m',
+        accent: '#EC4899', btnClass: 'btn-coral', ribbon: 'NEW!', ribbonBg: '#EC4899',
+        bg: 'linear-gradient(145deg,#471036,#14192C)',
+        steps: [
+          'Everyone sees the secret drawing word except 1 Fake Artist (who only sees the category).',
+          'Each player draws 1 continuous stroke per turn in their own neon ink color across 2 rounds.',
+          'Vote out who you think has no clue what they\'re drawing.',
+          'If caught, the Fake Artist gets 1 final guess at the secret word!'
+        ],
+        inside: 'Built-in touch/mouse neon canvas, 2-round stroke turns, Undo button, 24 drawable words.',
+        win: 'Artists win by catching the Fake Artist and stopping their final guess.',
+        tip: 'Don\'t draw the whole object in stroke 1—leave room so the Fake Artist gets exposed.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Paint Splatters -->
+          <circle cx="34" cy="48" r="10" fill="#00D4FF" opacity="0.5"/>
+          <circle cx="166" cy="44" r="8" fill="#FBBF24" opacity="0.6"/>
+          <circle cx="40" cy="144" r="7" fill="#10B981" opacity="0.55"/>
+          <!-- Tilted Art Canvas -->
+          <g transform="translate(96,92) rotate(-5)">
+            <rect x="-58" y="-48" width="116" height="92" rx="14" fill="#F8FAFC" stroke="#0B0E17" stroke-width="6"/>
+            <!-- Multi-color Player Strokes -->
+            <path d="M-38 14 C-32 -22 -4 -26 4 6" fill="none" stroke="#00D4FF" stroke-width="7" stroke-linecap="round"/>
+            <path d="M-12 20 Q12 -24 38 12" fill="none" stroke="#10B981" stroke-width="7" stroke-linecap="round"/>
+            <path d="M-26 -24 Q4 -34 26 -16" fill="none" stroke="#FBBF24" stroke-width="6.5" stroke-linecap="round"/>
+            <!-- Fake Artist Question Stroke -->
+            <path d="M8 -8 C22 -24 44 -4 26 14 L26 22" fill="none" stroke="#EC4899" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="26" cy="31" r="4.5" fill="#EC4899"/>
+          </g>
+          <!-- Chunky Paintbrush -->
+          <g transform="translate(148,128) rotate(-38)">
+            <rect x="-8" y="-44" width="16" height="58" rx="7" fill="#FBBF24" stroke="#0B0E17" stroke-width="4.5"/>
+            <rect x="-9" y="6" width="18" height="12" fill="#94A3B8" stroke="#0B0E17" stroke-width="4"/>
+            <path d="M-9 18 Q0 42 9 18 Z" fill="#EC4899" stroke="#0B0E17" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'fivesec', name: '5 SEC RULE', cat: 'fast', players: '2–12P', time: '5–8m',
+        accent: '#FACC15', btnClass: 'btn-amber', ribbon: 'NEW!', ribbonBg: '#FACC15',
+        bg: 'linear-gradient(145deg,#473806,#151A2E)',
+        steps: [
+          'Read the "Name 3..." prompt aloud to the active player.',
+          'Tap START—a precision 5.00-second countdown begins immediately!',
+          'The player must shout 3 valid answers before the buzzer hits.',
+          'Group judges NAILED IT (+1) or FAILED (0). First to target score wins!'
+        ],
+        inside: '25 rapid-fire prompts, drift-free 5.00s clock, accelerating ticks & buzzer.',
+        win: 'First player to reach the target score wins.',
+        tip: 'Say the very first 3 things that pop into your head—overthinking burns 2 seconds!',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Speed Lines -->
+          <g stroke="#FACC15" stroke-width="4" stroke-linecap="round" opacity="0.35">
+            <line x1="16" y1="68" x2="42" y2="68"/><line x1="10" y1="96" x2="34" y2="96"/><line x1="18" y1="124" x2="40" y2="124"/>
+            <line x1="162" y1="74" x2="188" y2="74"/><line x1="166" y1="108" x2="190" y2="108"/>
+          </g>
+          <!-- Stopwatch Crown & Side Button -->
+          <rect x="86" y="24" width="28" height="14" rx="5" fill="#FACC15" stroke="#0B0E17" stroke-width="4.5"/>
+          <rect x="94" y="36" width="12" height="12" fill="#94A3B8" stroke="#0B0E17" stroke-width="4"/>
+          <rect x="138" y="44" width="16" height="12" rx="4" transform="rotate(38 146 50)" fill="#FF4D6D" stroke="#0B0E17" stroke-width="4"/>
+          <!-- Stopwatch Body -->
+          <circle cx="100" cy="100" r="56" fill="#FACC15" stroke="#0B0E17" stroke-width="6"/>
+          <circle cx="100" cy="100" r="44" fill="#111827" stroke="#0B0E17" stroke-width="4"/>
+          <!-- Danger 5-sec Red Wedge -->
+          <path d="M100 100 L100 58 A42 42 0 0 1 136 121 Z" fill="#FF4D6D" opacity="0.85"/>
+          <!-- Bold 5s Center -->
+          <text x="100" y="116" text-anchor="middle" fill="#FFFFFF" stroke="#0B0E17" stroke-width="2" font-family="Fredoka" font-size="46" font-weight="700">5s</text>
+          <!-- 3 Floating Answer Stars -->
+          <circle cx="44" cy="46" r="11" fill="#10B981" stroke="#0B0E17" stroke-width="3.5"/>
+          <text x="44" y="51" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="13" font-weight="700">1</text>
+          <circle cx="160" cy="136" r="11" fill="#00D4FF" stroke="#0B0E17" stroke-width="3.5"/>
+          <text x="160" y="141" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="13" font-weight="700">3</text>
+        </svg>`
+      },
+      {
+        id: 'taboo', name: 'TABOO BLITZ', cat: 'fast', players: '4–12P', time: '8–12m',
+        accent: '#38BDF8', btnClass: 'btn-cyan', ribbon: 'NEW!', ribbonBg: '#38BDF8',
+        bg: 'linear-gradient(145deg,#0B3459,#13192D)',
+        steps: [
+          'Players auto-split into Coral Squad vs Cyan Squad.',
+          'One clue-giver has 60 seconds to make teammates guess the Target Word.',
+          'NEVER say any of the 4 Forbidden Words (opponents watch for slips!).',
+          'Tap GOT IT (+1), BUZZ (-1), or SKIP (0).'
+        ],
+        inside: '24 classic Taboo cards, 60s countdown, auto team split & multi-round scoreboard.',
+        win: 'Team with the highest total score after all rounds wins!',
+        tip: 'Skip tricky cards fast—burning 15 seconds on one word costs 3 easy points.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Back Fanned Cards -->
+          <rect x="34" y="34" width="84" height="114" rx="14" transform="rotate(-14 76 91)" fill="#FF4D6D" stroke="#0B0E17" stroke-width="5"/>
+          <rect x="82" y="34" width="84" height="114" rx="14" transform="rotate(13 124 91)" fill="#FBBF24" stroke="#0B0E17" stroke-width="5"/>
+          <!-- Front Hero Taboo Card -->
+          <g transform="translate(100,90)">
+            <rect x="-46" y="-60" width="92" height="120" rx="14" fill="#F8FAFC" stroke="#0B0E17" stroke-width="5.5"/>
+            <rect x="-46" y="-60" width="92" height="32" rx="12" fill="#38BDF8" stroke="#0B0E17" stroke-width="5"/>
+            <rect x="-26" y="-48" width="52" height="9" rx="4.5" fill="#0B0E17"/>
+            <!-- Forbidden Red Bars -->
+            <rect x="-30" y="-14" width="60" height="10" rx="5" fill="#FF4D6D"/>
+            <rect x="-30" y="4" width="48" height="10" rx="5" fill="#FF4D6D"/>
+            <rect x="-30" y="22" width="54" height="10" rx="5" fill="#FF4D6D"/>
+            <rect x="-30" y="40" width="40" height="10" rx="5" fill="#FF4D6D"/>
+          </g>
+          <!-- Pop-out Red Buzzer Badge -->
+          <g transform="translate(148,128)">
+            <circle cx="0" cy="0" r="24" fill="#FF4D6D" stroke="#0B0E17" stroke-width="5"/>
+            <line x1="-9" y1="-9" x2="9" y2="9" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+            <line x1="9" y1="-9" x2="-9" y2="9" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'paranoia', name: 'PARANOIA', cat: 'bluff', players: '3–12P', time: '5–15m',
+        accent: '#A855F7', btnClass: 'btn-violet', ribbon: 'NEW!', ribbonBg: '#A855F7',
+        bg: 'linear-gradient(145deg,#3A125E,#14182B)',
+        steps: [
+          'Pick a deck: Chill, Chaotic, or Roast.',
+          'Active player holds to read a secret "Who is most likely..." question.',
+          'Pick one player from the crew and say their name OUT LOUD.',
+          'Flip the 3D coin: HEADS = EXPOSED (question revealed), TAILS = SAFE (stays secret)!'
+        ],
+        inside: '3 decks (Chill, Chaotic, Roast) with 36 prompts + 3D animated coin flip.',
+        win: 'Pure chaos and laughs—survive the coin flips!',
+        tip: 'Watch people\'s faces when Tails lands and they never find out why they were picked.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Hypnotic Rings -->
+          <circle cx="100" cy="84" r="76" fill="none" stroke="#A855F7" stroke-width="4" opacity="0.22"/>
+          <circle cx="100" cy="84" r="54" fill="none" stroke="#C084FC" stroke-width="3" stroke-dasharray="10 8" opacity="0.35"/>
+          <!-- Giant Expressive All-Seeing Eye -->
+          <g transform="translate(94,82)">
+            <path d="M-66 0 Q0 -52 66 0 Q0 52 -66 0 Z" fill="#F8FAFC" stroke="#0B0E17" stroke-width="6" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="28" fill="#A855F7" stroke="#0B0E17" stroke-width="5"/>
+            <circle cx="0" cy="0" r="15" fill="#0B0E17"/>
+            <circle cx="8" cy="-8" r="6" fill="#00D4FF"/>
+            <circle cx="-8" cy="7" r="3" fill="#FFF"/>
+          </g>
+          <!-- Spinning Golden Fate Coin -->
+          <g transform="translate(148,128) rotate(12)">
+            <ellipse cx="4" cy="4" rx="25" ry="25" fill="#B45309" stroke="#0B0E17" stroke-width="4.5"/>
+            <circle cx="0" cy="0" r="24" fill="#FBBF24" stroke="#0B0E17" stroke-width="4.5"/>
+            <circle cx="0" cy="0" r="16" fill="none" stroke="#FEF08A" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text x="0" y="8" text-anchor="middle" fill="#0B0E17" font-family="Fredoka" font-size="22" font-weight="700">?</text>
+          </g>
+          <path d="M36 122 L40 128 L46 132 L40 136 L36 142 L32 136 L26 132 L32 128 Z" fill="#FBBF24"/>
+        </svg>`
+      },
+      {
+        id: 'twotruths', name: '2 TRUTHS 1 LIE', cat: 'bluff', players: '3–12P', time: '6–10m',
+        accent: '#14B8A6', btnClass: 'btn-emerald', ribbon: 'NEW!', ribbonBg: '#14B8A6',
+        bg: 'linear-gradient(145deg,#093D3B,#13192D)',
+        steps: [
+          'The Hot Seat player secretly types 2 Truths and 1 Lie (or taps Prompt Idea).',
+          'Statements auto-shuffle into A, B, and C cards.',
+          'Every other player takes a turn voting which statement is the Lie.',
+          'Reveal the Lie! Detectives get +1 pt; the Hot Seat gets +1 pt per fooled player.'
+        ],
+        inside: 'Auto-shuffled A/B/C cards, Prompt Idea generator, sequential voting & scoring.',
+        win: 'Highest score after everyone takes a turn in the Hot Seat!',
+        tip: 'Make your lie weirdly specific and your truths sound slightly unbelievable.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <g opacity="0.16" fill="#2DD4BF"><polygon points="100,100 0,0 50,0"/><polygon points="100,100 150,0 200,0"/><polygon points="100,100 0,100 0,150"/><polygon points="100,100 200,100 200,150"/></g>
+          <!-- Left Truth Card -->
+          <g transform="translate(52,86) rotate(-14)">
+            <rect x="-32" y="-44" width="64" height="88" rx="14" fill="#10B981" stroke="#0B0E17" stroke-width="5.5"/>
+            <path d="M-14 2 L-4 14 L16 -12" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- Right Truth Card -->
+          <g transform="translate(148,86) rotate(14)">
+            <rect x="-32" y="-44" width="64" height="88" rx="14" fill="#14B8A6" stroke="#0B0E17" stroke-width="5.5"/>
+            <path d="M-14 2 L-4 14 L16 -12" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- Front Center Lie Card -->
+          <g transform="translate(100,104)">
+            <rect x="-38" y="-50" width="76" height="100" rx="16" fill="#FF4D6D" stroke="#0B0E17" stroke-width="6"/>
+            <rect x="-26" y="-38" width="52" height="7" rx="3.5" fill="#FFB3C1" opacity="0.6"/>
+            <line x1="-16" y1="-12" x2="16" y2="20" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+            <line x1="16" y1="-12" x2="-16" y2="20" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+          </g>
+          <circle cx="100" cy="34" r="5" fill="#FBBF24"/>
+        </svg>`
+      },
+      {
+        id: 'alibi', name: 'ALIBI CRACK', cat: 'deduction', players: '3–12P', time: '6–10m',
+        accent: '#FB923C', btnClass: 'btn-amber', ribbon: 'ORIGINAL!', ribbonBg: '#FB923C',
+        bg: 'linear-gradient(145deg,#4A2408,#14192C)',
+        steps: [
+          '1 public Detective is chosen to solve a hilarious group crime.',
+          'Innocent suspects share a 3-part Alibi (Location, Time, Activity).',
+          'The Culprit ONLY knows the Location and must bluff the Time & Activity!',
+          'Detective uses Grilling Questions to interrogate suspects, then makes 1 arrest.'
+        ],
+        inside: '16 original crime cases, 3-part Alibi cards, tap-to-cycle Grilling Questions deck.',
+        win: 'Detective & Innocents win by arresting the Culprit. Culprit wins if they escape!',
+        tip: 'As Detective, ask two suspects the exact same detail question back-to-back.',
+        svg: `<svg viewBox="0 0 200 200" class="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <!-- Detective Corkboard Red Yarn -->
+          <line x1="48" y1="54" x2="144" y2="62" stroke="#FF4D6D" stroke-width="3.5" stroke-dasharray="6 5"/>
+          <line x1="48" y1="54" x2="86" y2="122" stroke="#FF4D6D" stroke-width="3.5" stroke-dasharray="6 5"/>
+          <!-- Pinned Evidence Notes -->
+          <g transform="translate(50,62) rotate(-10)">
+            <rect x="-24" y="-22" width="48" height="44" rx="6" fill="#FEF08A" stroke="#0B0E17" stroke-width="4.5"/>
+            <circle cx="0" cy="-16" r="5" fill="#FF4D6D"/>
+            <line x1="-14" y1="-2" x2="14" y2="-2" stroke="#0B0E17" stroke-width="4" stroke-linecap="round"/>
+            <line x1="-14" y1="9" x2="8" y2="9" stroke="#0B0E17" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(148,66) rotate(9)">
+            <rect x="-24" y="-22" width="48" height="44" rx="6" fill="#E0F2FE" stroke="#0B0E17" stroke-width="4.5"/>
+            <circle cx="0" cy="-16" r="5" fill="#FF4D6D"/>
+            <circle cx="0" cy="4" r="10" fill="none" stroke="#0B0E17" stroke-width="3.5"/>
+            <line x1="0" y1="4" x2="0" y2="-2" stroke="#0B0E17" stroke-width="3" stroke-linecap="round"/>
+            <line x1="0" y1="4" x2="5" y2="4" stroke="#0B0E17" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <!-- Hero Magnifying Glass with Crack/Fingerprint -->
+          <g transform="translate(96,102)">
+            <line x1="28" y1="28" x2="58" y2="58" stroke="#0B0E17" stroke-width="18" stroke-linecap="round"/>
+            <line x1="28" y1="28" x2="58" y2="58" stroke="#FB923C" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="42" fill="#181E34" stroke="#0B0E17" stroke-width="6.5"/>
+            <circle cx="0" cy="0" r="35" fill="#0EA5E9" opacity="0.28"/>
+            <circle cx="0" cy="0" r="38" fill="none" stroke="#FB923C" stroke-width="7"/>
+            <!-- Cracked Alibi Bolt inside Lens -->
+            <path d="M-16 -14 A22 22 0 0 1 12 -20" fill="none" stroke="#FFF" stroke-width="4.5" stroke-linecap="round" opacity="0.7"/>
+            <polygon points="4,-22 -14,2 0,2 -6,22 16,-4 2,-4" fill="#FBBF24" stroke="#0B0E17" stroke-width="3.5" stroke-linejoin="round"/>
+          </g>
+        </svg>`
+      }
+    ];
+
+    // =========================================================================
+    // 2. COMPACT RICH GAME DECKS
+    // =========================================================================
+    const IMP_WORDS = {
+      Party: [
+        ['Jethalal','Bhide'],
+        ['Daya Ben','Babita Ji'],
+        ['Popatlal','Iyer'],
+        ['Champaklal','Natu Kaka'],
+        ['Tapu','Goli'],
+        ['Taarak Mehta','Sodhi'],
+        ['Bagha','Abdul'],
+        ['Gokuldham','Gada Electronics'],
+        ['Auto Rickshaw','E-Rickshaw'],
+        ['Bus Driver','Bus Conductor'],
+        ['Taxi','Uber'],
+        ['Scooty','Bullet Bike'],
+        ['Local Train','Metro'],
+        ['Cycle','Rickshaw'],
+        ['Fridge','Air Cooler'],
+        ['AC','Ceiling Fan'],
+        ['Pressure Cooker','Mixer Grinder'],
+        ['Washing Machine','Iron'],
+        ['Tiffin Box','Water Bottle'],
+        ['Chappal','Joota'],
+        ['Binod','Bhupendra Jogi'],
+        ['Baburao','Raju'],
+        ['Chhota Bheem','Motu Patlu'],
+        ['Shinchan','Doraemon'],
+        ['ACP Pradyuman','Daya (CID)'],
+        ['Bigg Boss','Roadies'],
+        ['Shark Tank','KBC'],
+        ['Mirzapur','Panchayat'],
+        ['3 Idiots','Munna Bhai'],
+        ['Baahubali','KGF'],
+        ['Pushpa','Jawan'],
+        ['Virat Kohli','MS Dhoni'],
+        ['IPL','World Cup'],
+        ['CarryMinati','Triggered Insaan'],
+        ['Puneet Superstar','Elvish Bhai'],
+        ['Dolly Chaiwala','Vada Pav Girl'],
+        ['Arijit Singh','Honey Singh'],
+        ['Kishore Kumar','Sonu Nigam'],
+        ['Kala Chashma','Lollipop Lagelu'],
+        ['Chaiyya Chaiyya','Tunak Tunak'],
+        ['Kesariya','Tum Hi Ho'],
+        ['Pani Puri','Dahi Puri'],
+        ['Momos','Chowmein'],
+        ['Maggi','Pasta'],
+        ['Chai','Filter Coffee'],
+        ['Gulab Jamun','Rasgulla'],
+        ['Lassi','Chaas'],
+        ['Aloo Paratha','Chole Bhature'],
+        ['Jalebi','Imarti'],
+        ['Shaadi DJ','Baraat'],
+        ['Holi','Diwali'],
+        ['Ludo','Carrom'],
+        ['Gully Cricket','Kabaddi'],
+        ['Backbencher','Topper'],
+        ['Coaching','Tuition'],
+        ['Viva','Board Exam'],
+        ['School Bus','Morning Assembly'],
+        ['Mom ki Chappal','Papa ki Belt'],
+        ['Desi Jugaad','Cello Tape'],
+        ['Nagin Dance','Bhangra']
+      ],
+      Food: [['Coffee','Tea'],['Pizza','Burger'],['Biryani','Pulao'],['Ice Cream','Milkshake'],['Pasta','Noodles'],['Samosa','Kachori'],['Pancake','Waffle'],['Donut','Cupcake'],['Mango','Papaya'],['Sushi','Tacos'],['Popcorn','Chips'],['Honey','Jam'],['Butter','Cheese'],['Chocolate','Caramel'],['Lemonade','Iced Tea']],
+      Places: [['Beach','Swimming Pool'],['Cinema','Theater'],['Library','Bookstore'],['Airport','Train Station'],['Mountain','Volcano'],['Desert','Forest'],['Hospital','Pharmacy'],['Mall','Market'],['Zoo','Aquarium'],['Cafe','Restaurant'],['Museum','Art Gallery'],['Hotel','Hostel'],['Gym','Park'],['Stadium','Arena'],['Castle','Palace']],
+      Tech: [['Laptop','Tablet'],['Headphones','Earbuds'],['Instagram','Snapchat'],['Netflix','YouTube'],['Minecraft','Roblox'],['Keyboard','Mouse'],['Wi-Fi','Bluetooth'],['Charger','Power Bank'],['Smartwatch','Fitness Band'],['Google','ChatGPT'],['iPhone','Android'],['Drone','RC Plane'],['Printer','Scanner'],['Camera','Webcam'],['VR Headset','3D Glasses']],
+      Movies: [['Vampire','Werewolf'],['Pirate','Ninja'],['Wizard','Magician'],['Superhero','Villain'],['Ghost','Zombie'],['Anime','Cartoon'],['Comedy','Horror'],['Dragon','Dinosaur'],['Detective','Spy'],['King','Emperor'],['Actor','Director'],['Comic','Manga'],['Alien','Robot'],['Knight','Samurai'],['Clown','Jester']],
+      Animals: [['Lion','Tiger'],['Dolphin','Shark'],['Dog','Wolf'],['Eagle','Owl'],['Cat','Panther'],['Penguin','Duck'],['Horse','Zebra'],['Elephant','Rhino'],['Frog','Turtle'],['Bear','Panda'],['Butterfly','Bee'],['Snake','Lizard'],['Fox','Coyote'],['Whale','Orca'],['Octopus','Squid']],
+      Everyday: [['Watch','Clock'],['Pen','Pencil'],['Pillow','Blanket'],['Mirror','Window'],['Umbrella','Raincoat'],['Backpack','Suitcase'],['Candle','Flashlight'],['Scissors','Knife'],['Guitar','Violin'],['Sofa','Bed'],['Glasses','Sunglasses'],['Wallet','Purse'],['Soap','Shampoo'],['Key','Password'],['Chair','Stool']]
+    };
+
+    const SPY_LOCS = [
+      { n: 'Space Station', r: ['Commander','Engineer','Tourist','Botanist','Medic','Comms Tech'] },
+      { n: 'Pirate Ship', r: ['Captain','First Mate','Cannon Master','Lookout','Cook','Stowaway'] },
+      { n: 'Hospital', r: ['Surgeon','Nurse','Patient','Pharmacist','Paramedic','Receptionist'] },
+      { n: 'Airport', r: ['Pilot','Flight Attendant','Security','Lost Tourist','Baggage Handler','Customs'] },
+      { n: 'Submarine', r: ['Captain','Sonar Tech','Chef','Engineer','Navigator','Radio Op'] },
+      { n: 'Movie Studio', r: ['Director','Lead Actor','Stunt Double','Cameraman','Makeup Artist','Writer'] },
+      { n: 'Luxury Casino', r: ['Dealer','High Roller','Pit Boss','Security','Bartender','Magician'] },
+      { n: 'Haunted Mansion', r: ['Ghost Hunter','Caretaker','Lost Hiker','Medium','Historian','Skeptic'] },
+      { n: 'Cruise Ship', r: ['Captain','DJ','Lifeguard','Passenger','Buffet Chef','Tour Guide'] },
+      { n: 'Supermarket', r: ['Cashier','Manager','Shopper','Baker','Security','Delivery Driver'] },
+      { n: 'Police Station', r: ['Detective','Chief','Rookie','Witness','Lawyer','Suspect'] },
+      { n: 'Circus', r: ['Ringmaster','Acrobat','Clown','Lion Tamer','Juggler','Ticket Seller'] },
+      { n: 'Express Train', r: ['Conductor','Inspector','Passenger','Waiter','Engineer','Porter'] },
+      { n: 'Beach Resort', r: ['Lifeguard','Surf Coach','Tourist','Bartender','Photographer','DJ'] },
+      { n: 'Bank Vault', r: ['Manager','Teller','Armored Guard','Auditor','Customer','Locksmith'] },
+      { n: 'Art Museum', r: ['Curator','Guard','Art Student','Tour Guide','Collector','Restorer'] },
+      { n: 'Mars Colony', r: ['Governor','Miner','Farmer','Mechanic','Doctor','Rover Driver'] },
+      { n: 'Secret Lab', r: ['Lead Scientist','Test Subject','Hazmat Guard','AI Coder','Intern','Inspector'] }
+    ];
+
+    const ODD_QS = [
+      ['What is your favorite pizza topping?','What food do you secretly hate?'],
+      ['How many hours of sleep do you need?','How many hours could you stay awake?'],
+      ['Name a superpower you want.','Name a useless superpower.'],
+      ['What is the best midnight snack?','What food gives instant regret?'],
+      ['Where would you go on a dream vacation?','Where would you hide in a zombie apocalypse?'],
+      ['Name a cartoon you loved growing up.','Name a show everyone likes except you.'],
+      ['What is a green flag in a friend?','What is an instant red flag?'],
+      ['How much would you pay for concert tickets?','How much cash is in your wallet right now?'],
+      ['Name a board game that starts fights.','Name a game you could play for 5 hours.'],
+      ['What is the best season of the year?','What weather ruins your mood?'],
+      ['Name an animal that makes a great pet.','Name an animal you could beat in a race.'],
+      ['What app do you open first every morning?','What app wastes the most battery?'],
+      ['Name a skill you can learn on YouTube.','Name something you should NEVER learn on YouTube.'],
+      ['What is the worst place to get stuck?','Where would you hide during hide-and-seek?'],
+      ['How many times a week do you exercise?','How many alarms do you set in the morning?'],
+      ['Name a movie you can rewatch forever.','Name a movie that made you fall asleep.'],
+      ['What is your go-to karaoke song?','What song gets stuck in your head against your will?'],
+      ['Name a country you want to visit.','Name a country with the best food.'],
+      ['What is the best age to be?','At what age did you get your first phone?'],
+      ['Name a celebrity you\'d have dinner with.','Name a fictional character who would be a terrible roommate.']
+    ];
+
+    const WAVE_SPECS = [
+      ['Hot','Cold'],['Underrated','Overrated'],['Harmless','Dangerous'],['Cheap','Expensive'],
+      ['Boring','Exciting'],['Easy','Impossible'],['Sweet','Savory'],['Normal','Weird'],
+      ['Good Habit','Bad Habit'],['Quiet','Loud'],['Mainstream','Niche'],['Hero','Villain'],
+      ['100% Skill','100% Luck'],['Short','Long'],['Soft','Hard'],['Old School','Futuristic'],
+      ['Best Topping','Worst Topping'],['Morning Energy','3AM Energy'],['Safe Bet','Total Gamble'],
+      ['Funny','Cringe'],['Useful','Useless'],['Fast','Slow'],['Tiny','Massive'],['Genius','Foolish']
+    ];
+
+    const BOMB_CATS = [
+      'Fruits','Countries','Movies','Animals','Pizza toppings','Things in a fridge',
+      'Video games','Sports','Things that are red','Breakfast foods','Superheroes',
+      'Musical instruments','Things in a backpack','Car brands','Ice cream flavors',
+      'Famous landmarks','Kitchen appliances','Things with wheels','Cartoon characters',
+      'Board games','Things at a beach','Types of shoes','Songs everyone knows',
+      'Things you plug in','Dog breeds'
+    ];
+
+    const FAKE_ART_DECK = [
+      { cat: 'Animals', words: ['Elephant','Penguin','Octopus','Giraffe','Shark','Butterfly'] },
+      { cat: 'Food', words: ['Pizza','Burger','Ice Cream','Cupcake','Banana','Donut'] },
+      { cat: 'Objects', words: ['Umbrella','Guitar','Rocket','Bicycle','Crown','Camera'] },
+      { cat: 'Places', words: ['Volcano','Castle','Lighthouse','Pyramid','Igloo','Island'] }
+    ];
+
+    const FIVE_SEC_PROMPTS = [
+      'Name 3 things in a refrigerator','Name 3 superheroes','Name 3 excuses for being late',
+      'Name 3 things that are round','Name 3 pizza toppings','Name 3 countries in Europe',
+      'Name 3 things you do before bed','Name 3 yellow foods','Name 3 things at a beach',
+      'Name 3 animals with tails','Name 3 things with buttons','Name 3 movie villains',
+      'Name 3 things that glow in the dark','Name 3 breakfast foods','Name 3 things in a bathroom',
+      'Name 3 sports with a ball','Name 3 things you shouldn\'t drop','Name 3 apps on your phone',
+      'Name 3 things in a pirate\'s pocket','Name 3 cold drinks','Name 3 things on a desk',
+      'Name 3 things that fly','Name 3 ice cream flavors','Name 3 cartoon characters',
+      'Name 3 things you buy at 2 AM'
+    ];
+
+    const TABOO_DECK = [
+      ['PIZZA',['Cheese','Slice','Oven','Italian']],['SMARTPHONE',['Call','Screen','App','Text']],
+      ['BEACH',['Sand','Ocean','Sun','Swim']],['COFFEE',['Morning','Cup','Caffeine','Bean']],
+      ['AIRPLANE',['Fly','Pilot','Wing','Airport']],['BIRTHDAY',['Cake','Candle','Gift','Party']],
+      ['VAMPIRE',['Blood','Bite','Garlic','Dracula']],['FOOTBALL',['Goal','Kick','Ball','Field']],
+      ['CINEMA',['Movie','Popcorn','Screen','Ticket']],['UMBRELLA',['Rain','Wet','Open','Storm']],
+      ['GUITAR',['String','Music','Play','Rock']],['CHOCOLATE',['Sweet','Cocoa','Brown','Candy']],
+      ['HOSPITAL',['Doctor','Nurse','Sick','Bed']],['PIRATE',['Ship','Treasure','Eye','Gold']],
+      ['ELEPHANT',['Trunk','Big','Gray','Ears']],['LIBRARY',['Book','Quiet','Read','Shelf']],
+      ['ASTRONAUT',['Space','Moon','Rocket','Suit']],['SHARK',['Ocean','Teeth','Fin','Swim']],
+      ['CHESS',['King','Board','Queen','Checkmate']],['VOLCANO',['Lava','Erupt','Mountain','Hot']],
+      ['ICE CREAM',['Cold','Cone','Scoop','Sweet']],['PASSWORD',['Secret','Login','Type','Lock']],
+      ['GHOST',['Scary','White','Haunt','Dead']],['WIFI',['Internet','Router','Signal','Connect']]
+    ];
+
+    const PARANOIA_DECKS = {
+      Chill: [
+        'Who is most likely to become famous?','Who would survive longest on a desert island?',
+        'Who gives the best advice?','Who is most likely to adopt 5 dogs?',
+        'Who is always the best dressed?','Who would win a cooking show?',
+        'Who is most likely to sleep through an earthquake?','Who has the best music taste?',
+        'Who is most likely to move to another country?','Who is the best secret keeper?',
+        'Who would win a trivia night?','Who is most likely to start a successful business?'
+      ],
+      Chaotic: [
+        'Who is most likely to get lost in their own neighborhood?','Who would accidentally join a cult?',
+        'Who is most likely to text their ex at 2 AM?','Who would get kicked out of a library?',
+        'Who is most likely to spend ₹10,000 on something useless?','Who would fail a basic captcha?',
+        'Who is most likely to survive a zombie apocalypse purely by luck?','Who would reply-all to a company email?',
+        'Who is most likely to forget their own birthday?','Who would accidentally start a rumor?',
+        'Who is most likely to trip on flat ground?','Who would eat food off the floor?'
+      ],
+      Roast: [
+        'Who takes the longest to text back?','Who is the worst driver here?',
+        'Who is most likely to cancel plans last minute?','Who talks the most during movies?',
+        'Who is the biggest drama magnet?','Who has the worst sleep schedule?',
+        'Who is most likely to lose their phone while holding it?','Who is the pickiest eater?',
+        'Who is most likely to brag about a tiny win?','Who has the most chaotic camera roll?',
+        'Who is most likely to ghost a group chat?','Who is the biggest procrastinator?'
+      ]
+    };
+
+    const TWO_TRUTHS_IDEAS = [
+      'A weird food you actually like','A place you got lost once','A celebrity encounter',
+      'A hidden talent nobody knows','An embarrassing school moment','A bone you broke (or didn\'t)',
+      'A pet you had growing up','A strange fear you have'
+    ];
+
+    const ALIBI_CASES = [
+      { crime: 'Deleted the group\'s Minecraft world!', loc: 'Rooftop Cafe', time: '8:15 PM', act: 'Eating spicy momos while a cat stole a napkin' },
+      { crime: 'Ate the birthday cake before the party!', loc: 'Bowling Alley', time: '6:40 PM', act: 'Playing arcade basketball under a flickering neon sign' },
+      { crime: 'Hid all the left shoes in the house!', loc: 'Night Market', time: '9:30 PM', act: 'Buying mango smoothies near a street magician' },
+      { crime: 'Changed the Wi-Fi password to nonsense!', loc: 'Public Library', time: '3:10 PM', act: 'Reading comic books when a phone quacked' },
+      { crime: 'Put glitter in the ceiling fan!', loc: 'Ice Cream Parlor', time: '4:45 PM', act: 'Sampling 6 free flavors with a stuck freezer door' },
+      { crime: 'Replaced the sugar with salt!', loc: 'Train Station', time: '7:20 AM', act: 'Waiting for a friend while a pigeon rode the escalator' },
+      { crime: 'Spoiled the season finale in group chat!', loc: 'Movie Lobby', time: '10:05 PM', act: 'Arguing over popcorn sizes next to a fallen cutout' },
+      { crime: 'Unplugged the fridge overnight!', loc: '24/7 Diner', time: '11:50 PM', act: 'Splitting giant fries while the jukebox repeated a song' },
+      { crime: 'Swapped everyone\'s phone wallpapers!', loc: 'Beach Pier', time: '6:10 PM', act: 'Eating cotton candy when a seagull stole a fry' },
+      { crime: 'Hid the TV remote in the freezer!', loc: 'Grocery Store', time: '7:55 PM', act: 'Hunting for rare snacks with a squeaky cart' },
+      { crime: 'Filled the hallway with 500 balloons!', loc: 'Pizza Shop', time: '8:45 PM', act: 'Watching dough toss as a driver dropped an empty box' },
+      { crime: 'Turned all the chairs upside down!', loc: 'Coffee Roastery', time: '10:30 AM', act: 'Trying iced matcha with lopsided latte art' },
+      { crime: 'Leaked the secret family recipe!', loc: 'Ferris Wheel', time: '9:00 PM', act: 'Eating churros at the top when the ride paused' },
+      { crime: 'Replaced the soap with maple syrup!', loc: 'Aquarium Tunnel', time: '12:20 PM', act: 'Spotting stingrays beside a kid pressed on the glass' },
+      { crime: 'Ordered 15 pineapples to the office!', loc: 'Bookstore Cafe', time: '2:00 PM', act: 'Doing a crossword near a dog in sunglasses' },
+      { crime: 'Set 40 alarms on the host\'s phone!', loc: 'Art Museum', time: '1:30 PM', act: 'Staring at modern art as a guide tripped on a rope' }
+    ];
+    const ALIBI_GRILLS = [
+      'What exact time did you arrive?','What food or drink did you have?',
+      'What weird thing happened while you were there?','Who stood closest to the entrance?',
+      'Was there any animal or strange person nearby?','What was the lighting or noise like?',
+      'Who suggested going there first?','What did you do right after leaving?'
+    ];
+
+    // =========================================================================
+    // 3. CENTRALIZED TIMER REGISTRY, WEB AUDIO SFX & AMBIENT BGM
+    // =========================================================================
+    const activeTimers = {
+      intervals: new Set(),
+      timeouts: new Set(),
+      rafs: new Set(),
+      setInterval(fn, ms) { const id = window.setInterval(fn, ms); this.intervals.add(id); return id; },
+      setTimeout(fn, ms) {
+        const id = window.setTimeout(() => { this.timeouts.delete(id); fn(); }, ms);
+        this.timeouts.add(id); return id;
+      },
+      rAF(fn) { const id = window.requestAnimationFrame(fn); this.rafs.add(id); return id; },
+      clearAll() {
+        this.intervals.forEach(id => window.clearInterval(id));
+        this.timeouts.forEach(id => window.clearTimeout(id));
+        this.rafs.forEach(id => window.cancelAnimationFrame(id));
+        this.intervals.clear(); this.timeouts.clear(); this.rafs.clear();
+      }
+    };
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function tone(freq, dur = 0.06, type = 'sine', vol = 0.12) {
+      if (state.muted) return;
+      try {
+        const ctx = getAudioCtx();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+    const sfx = {
+      tap: () => tone(560, 0.045, 'sine', 0.09),
+      reveal: () => { tone(523, 0.07, 'triangle', 0.11); activeTimers.setTimeout(() => tone(784, 0.09, 'triangle', 0.11), 60); },
+      tick: (hi) => tone(hi ? 920 : 660, 0.04, 'sine', 0.11),
+      buzz: () => tone(150, 0.28, 'sawtooth', 0.16),
+      boom: () => tone(95, 0.45, 'sawtooth', 0.24),
+      win: () => [523, 659, 784, 1046].forEach((f, i) => activeTimers.setTimeout(() => tone(f, 0.14, 'triangle', 0.13), i * 85))
+    };
+
+    // Dedicated Offline Ambient Lo-Fi / Lounge Synth (runs independently of activeTimers)
+    const bgm = (() => {
+      const NORMAL_VOL = 0.075;
+      const DUCKED_VOL = 0.025;
+      const BAR_MS = 3400;
+      const CHORDS = [
+        [261.63, 329.63, 392.00, 493.88, 587.33], // Cmaj9
+        [220.00, 261.63, 329.63, 392.00, 493.88], // Am9
+        [174.61, 220.00, 261.63, 329.63, 440.00], // Fmaj7
+        [196.00, 246.94, 293.66, 329.63, 440.00], // G6add9
+        [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+        [220.00, 261.63, 329.63, 392.00],         // Am7
+        [146.83, 220.00, 261.63, 329.63, 440.00], // Dm9
+        [196.00, 246.94, 293.66, 349.23, 440.00]  // G13
+      ];
+      const PLUCKS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; // C5, D5, E5, G5, A5, C6
+
+      let bgmMaster = null;
+      let bgmBus = null;
+      let bgmTimer = null;
+      let chordIdx = 0;
+      let playing = false;
+      let ducked = false;
+      let unlocked = false;
+
+      function ensureGraph() {
+        const ctx = getAudioCtx();
+        if (bgmMaster) return ctx;
+
+        bgmMaster = ctx.createGain();
+        bgmMaster.gain.setValueAtTime(0.0001, ctx.currentTime);
+        bgmMaster.connect(ctx.destination);
+
+        const lpf = ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(920, ctx.currentTime);
+        lpf.Q.setValueAtTime(0.7, ctx.currentTime);
+
+        const delay = ctx.createDelay(1.0);
+        delay.delayTime.setValueAtTime(0.38, ctx.currentTime);
+        const feedback = ctx.createGain();
+        feedback.gain.setValueAtTime(0.26, ctx.currentTime);
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.22, ctx.currentTime);
+
+        bgmBus = ctx.createGain();
+        bgmBus.gain.setValueAtTime(1.0, ctx.currentTime);
+
+        bgmBus.connect(lpf);
+        lpf.connect(bgmMaster);
+        lpf.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay);
+        delay.connect(wet);
+        wet.connect(bgmMaster);
+
+        return ctx;
+      }
+
+      function scheduleBar() {
+        if (!playing || !state.musicOn || document.hidden) return;
+        try {
+          const ctx = ensureGraph();
+          const now = ctx.currentTime;
+          const chord = CHORDS[chordIdx % CHORDS.length];
+          chordIdx++;
+
+          const attack = 0.65;
+          const hold = 2.05;
+          const release = 1.40;
+          const totalDur = attack + hold + release;
+
+          // Warm sine + subtle detuned triangle pad
+          chord.forEach((freq, idx) => {
+            const perNote = (idx === 0 ? 0.24 : 0.16) / chord.length;
+
+            const o1 = ctx.createOscillator();
+            const g1 = ctx.createGain();
+            o1.type = 'sine';
+            o1.frequency.setValueAtTime(freq, now);
+            g1.gain.setValueAtTime(0.0001, now);
+            g1.gain.linearRampToValueAtTime(perNote, now + attack);
+            g1.gain.setValueAtTime(perNote, now + attack + hold);
+            g1.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+            o1.connect(g1); g1.connect(bgmBus);
+            o1.start(now); o1.stop(now + totalDur + 0.05);
+
+            const o2 = ctx.createOscillator();
+            const g2 = ctx.createGain();
+            o2.type = 'triangle';
+            o2.frequency.setValueAtTime(freq, now);
+            o2.detune.setValueAtTime((idx % 2 === 0 ? 4.5 : -4.5), now);
+            g2.gain.setValueAtTime(0.0001, now);
+            g2.gain.linearRampToValueAtTime(perNote * 0.35, now + attack);
+            g2.gain.setValueAtTime(perNote * 0.35, now + attack + hold);
+            g2.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+            o2.connect(g2); g2.connect(bgmBus);
+            o2.start(now); o2.stop(now + totalDur + 0.05);
+          });
+
+          // Sparse, delicate pentatonic kalimba/bell plucks inside the bar
+          const offsets = [0.85, 1.85, 2.7];
+          offsets.forEach((off) => {
+            if (Math.random() > 0.58) return;
+            const t = now + off;
+            const pFreq = PLUCKS[Math.floor(Math.random() * PLUCKS.length)];
+            const po = ctx.createOscillator();
+            const pg = ctx.createGain();
+            po.type = 'sine';
+            po.frequency.setValueAtTime(pFreq, t);
+            pg.gain.setValueAtTime(0.0001, t);
+            pg.gain.linearRampToValueAtTime(0.065, t + 0.025);
+            pg.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+            po.connect(pg); pg.connect(bgmBus);
+            po.start(t); po.stop(t + 1.2);
+          });
+        } catch (e) {}
+      }
+
+      function rampGain(target, sec = 0.45) {
+        if (!bgmMaster || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        bgmMaster.gain.cancelScheduledValues(now);
+        bgmMaster.gain.setValueAtTime(Math.max(0.0001, bgmMaster.gain.value), now);
+        bgmMaster.gain.linearRampToValueAtTime(target, now + sec);
+      }
+
+      return {
+        start() {
+          if (!state.musicOn || document.hidden) return;
+          try {
+            ensureGraph();
+            unlocked = true;
+            if (!playing) {
+              playing = true;
+              scheduleBar();
+              bgmTimer = window.setInterval(scheduleBar, BAR_MS);
+            }
+            rampGain(ducked ? DUCKED_VOL : NORMAL_VOL, 0.6);
+          } catch (e) {}
+        },
+        stop() {
+          if (bgmMaster && audioCtx) rampGain(0.0001, 0.35);
+          playing = false;
+          if (bgmTimer !== null) {
+            window.clearInterval(bgmTimer);
+            bgmTimer = null;
+          }
+        },
+        setDuck(isDucked) {
+          ducked = isDucked;
+          if (playing && state.musicOn && !document.hidden) {
+            rampGain(ducked ? DUCKED_VOL : NORMAL_VOL, 0.3);
+          }
+        },
+        unlock() {
+          if (unlocked) return;
+          unlocked = true;
+          if (state.musicOn) this.start();
+        },
+        onVisibility() {
+          if (document.hidden) {
+            if (playing) this.stop();
+          } else if (state.musicOn && unlocked) {
+            this.start();
+          }
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 4. UNIFIED STATE & PERSISTENCE
+    // =========================================================================
+    function safeLoad(key, fallback) {
+      try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    }
+    function safeSave(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    const state = {
+      screen: 'menu',
+      activeGame: null,
+      lobbyTab: 'setup',
+      filter: 'all',
+      muted: false,
+      musicOn: safeLoad(STORAGE_KEYS.music, true),
+      players: (() => {
+        const defaults = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5'];
+        const oldDefaults = ['Alex', 'Sam', 'Jordan', 'Maya', 'Leo'];
+        const saved = safeLoad(STORAGE_KEYS.players, null);
+        if (!Array.isArray(saved) || saved.length < 2) return defaults;
+        if (saved.length === oldDefaults.length && saved.every((n, i) => n === oldDefaults[i])) {
+          safeSave(STORAGE_KEYS.players, defaults);
+          return defaults;
+        }
+        return saved;
+      })(),
+      played: safeLoad(STORAGE_KEYS.played, 0),
+      wins: safeLoad(STORAGE_KEYS.wins, {}),
+      // Game settings & live match data
+      cfg: {
+        impMode: 'similar', impCats: ['All'], impCount: 1, impTime: 180,
+        spyTime: 240,
+        waveRounds: 5,
+        bombMode: 'strikes', bombLetter: false,
+        fivesecTarget: 5,
+        tabooRounds: 2,
+        paranoiaDeck: 'Chaotic'
+      },
+      match: null
+    };
+
+    // =========================================================================
+    // 5. CORE HELPERS (UI, COLORS, CONFETTI, TOAST, MODAL)
+    // =========================================================================
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const fmtTime = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    const getGame = id => GAMES.find(g => g.id === id);
+
+    function pColor(name) {
+      const idx = state.players.indexOf(name);
+      return PLAYER_COLORS[(idx >= 0 ? idx : 0) % PLAYER_COLORS.length];
+    }
+    function pawnSvg(color, size = 20) {
+      return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" class="shrink-0" style="filter:drop-shadow(0 0 4px ${color}66)"><circle cx="16" cy="10" r="6" fill="${color}"/><path d="M6 28 C6 20 10.5 17 16 17 C21.5 17 26 20 26 28 Z" fill="${color}"/></svg>`;
+    }
+    function playerChip(name, extra = '') {
+      const c = pColor(name);
+      return `<span class="inline-flex items-center gap-1.5 rounded-full border-2 bg-canvas px-2.5 py-1 text-xs font-bold text-ink" style="border-color:${c}88">${pawnSvg(c, 15)}<span>${esc(name)}</span>${extra}</span>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      activeTimers.setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function confetti() {
+      const cols = ['#FF4D6D', '#00D4FF', '#10B981', '#FBBF24', '#8B5CF6', '#EC4899'];
+      for (let i = 0; i < 34; i++) {
+        const d = document.createElement('div');
+        d.className = 'confetti-piece';
+        d.style.left = `${Math.random() * 100}vw`;
+        d.style.backgroundColor = cols[i % cols.length];
+        d.style.animationDuration = `${1.4 + Math.random() * 1.1}s`;
+        d.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(d);
+        activeTimers.setTimeout(() => d.remove(), 2800);
+      }
+    }
+
+    function recordGameEnd(winnerNames = []) {
+      state.played++;
+      safeSave(STORAGE_KEYS.played, state.played);
+      winnerNames.forEach(n => { if (n) state.wins[n] = (state.wins[n] || 0) + 1; });
+      safeSave(STORAGE_KEYS.wins, state.wins);
+      updateDock();
+      sfx.win();
+      confetti();
+    }
+
+    function updateDock() {
+      document.getElementById('dock-players-count').textContent = state.players.length;
+      document.getElementById('dock-played-count').textContent = state.played;
+    }
+
+    function updateMusicBtn() {
+      const btn = document.getElementById('btn-music');
+      const eq = document.getElementById('music-eq');
+      const off = document.getElementById('music-off');
+      if (!btn || !eq || !off) return;
+      if (state.musicOn) {
+        btn.classList.remove('border-rim', 'opacity-70');
+        btn.classList.add('border-cyan/50');
+        eq.classList.remove('hidden');
+        off.classList.add('hidden');
+      } else {
+        btn.classList.remove('border-cyan/50');
+        btn.classList.add('border-rim', 'opacity-70');
+        eq.classList.add('hidden');
+        off.classList.remove('hidden');
+      }
+    }
+
+    function syncBgmDuck() {
+      const shouldDuck = state.screen === 'bomb-play' || (state.screen === 'fivesec-play' && state.match && state.match.phase === 'running');
+      bgm.setDuck(shouldDuck);
+    }
+
+    function openModal(html, bindFn) {
+      const m = document.getElementById('modal');
+      const p = document.getElementById('modal-panel');
+      p.innerHTML = html;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (bindFn) bindFn(p);
+    }
+    function closeModal() {
+      const m = document.getElementById('modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function go(screen, gameId = state.activeGame) {
+      activeTimers.clearAll();
+      state.screen = screen;
+      state.activeGame = screen === 'menu' ? null : gameId;
+      syncBgmDuck();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      render();
+    }
+
+    // =========================================================================
+    // 6. MODALS (CREW ROSTER, STATS LEADERBOARD, QUIT CONFIRM)
+    // =========================================================================
+    function openRosterModal() {
+      const renderRows = () => state.players.map((name, i) => {
+        const c = PLAYER_COLORS[i % PLAYER_COLORS.length];
+        return `
+          <div class="flex items-center gap-2 rounded-2xl border-2 border-rim bg-canvas px-3 py-2" style="border-left:4px solid ${c}">
+            ${pawnSvg(c, 22)}
+            <input data-idx="${i}" type="text" maxlength="16" value="${esc(name)}" class="roster-inp w-full bg-transparent text-sm font-bold text-ink outline-none" />
+            ${state.players.length > 2 ? `<button data-del="${i}" type="button" class="roster-del h-8 w-8 rounded-lg bg-card text-xs font-bold text-coral">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-arcade text-xl font-bold text-coral">CREW ROSTER (${state.players.length}/12)</h2>
+            <button id="m-x" type="button" class="h-9 w-9 rounded-full border-2 border-rim bg-card text-muted">✕</button>
+          </div>
+          <div id="roster-list" class="space-y-2">${renderRows()}</div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button id="btn-add-p" type="button" class="btn-3d btn-slate py-3 text-xs">+ ADD PLAYER</button>
+            <button id="btn-save-p" type="button" class="btn-3d btn-coral py-3 text-xs">DONE</button>
+          </div>
+        </div>
+      `, panel => {
+        const sync = () => {
+          panel.querySelectorAll('.roster-inp').forEach(inp => {
+            const idx = Number(inp.dataset.idx);
+            state.players[idx] = inp.value.trim() || `Player ${idx + 1}`;
+          });
+          safeSave(STORAGE_KEYS.players, state.players);
+          updateDock();
+        };
+        const bindList = () => {
+          panel.querySelectorAll('.roster-del').forEach(btn => btn.addEventListener('click', () => {
+            sync();
+            state.players.splice(Number(btn.dataset.del), 1);
+            safeSave(STORAGE_KEYS.players, state.players);
+            updateDock();
+            openRosterModal();
+          }));
+        };
+        bindList();
+        panel.querySelector('#btn-add-p').addEventListener('click', () => {
+          sync();
+          if (state.players.length >= 12) return showToast('Max 12 players!');
+          state.players.push(`Player ${state.players.length + 1}`);
+          safeSave(STORAGE_KEYS.players, state.players);
+          updateDock();
+          openRosterModal();
+        });
+        const finish = () => { sync(); closeModal(); render(); };
+        panel.querySelector('#m-x').addEventListener('click', finish);
+        panel.querySelector('#btn-save-p').addEventListener('click', finish);
+      });
+    }
+
+    function openStatsModal() {
+      const sorted = state.players.map(n => ({ n, w: state.wins[n] || 0 })).sort((a, b) => b.w - a.w);
+      const rows = sorted.map((e, i) => `
+        <div class="flex items-center justify-between rounded-xl border-2 border-rim bg-canvas px-3 py-2" style="border-left:4px solid ${pColor(e.n)}">
+          <span class="flex items-center gap-2 text-xs font-bold">${`<span class="font-arcade text-muted">#${i + 1}</span>`}${pawnSvg(pColor(e.n), 18)}<span>${esc(e.n)}</span></span>
+          <span class="font-arcade text-xs font-bold text-cyan">${e.w} ${e.w === 1 ? 'WIN' : 'WINS'}</span>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-arcade text-xl font-bold text-cyan">SESSION STATS</h2>
+            <button id="m-x" type="button" class="h-9 w-9 rounded-full border-2 border-rim bg-card text-muted">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl border-2 border-rim bg-card p-3 text-center">
+              <div class="font-arcade text-3xl font-bold text-coral">${state.players.length}</div>
+              <div class="text-[10px] font-bold uppercase text-muted">Players</div>
+            </div>
+            <div class="rounded-2xl border-2 border-rim bg-card p-3 text-center">
+              <div class="font-arcade text-3xl font-bold text-cyan">${state.played}</div>
+              <div class="text-[10px] font-bold uppercase text-muted">Games Played</div>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="font-arcade text-xs font-bold uppercase text-muted">LEADERBOARD</div>
+            ${rows}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btn-rst" type="button" class="btn-3d btn-slate py-3 text-xs">RESET STATS</button>
+            <button id="btn-ok" type="button" class="btn-3d btn-cyan py-3 text-xs">DONE</button>
+          </div>
+        </div>
+      `, panel => {
+        panel.querySelector('#m-x').addEventListener('click', closeModal);
+        panel.querySelector('#btn-ok').addEventListener('click', closeModal);
+        panel.querySelector('#btn-rst').addEventListener('click', () => {
+          state.played = 0; state.wins = {};
+          safeSave(STORAGE_KEYS.played, 0); safeSave(STORAGE_KEYS.wins, {});
+          updateDock(); showToast('Stats reset!'); closeModal();
+        });
+      });
+    }
+
+    function openQuitModal() {
+      openModal(`
+        <div class="space-y-4 text-center">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-coral bg-coral/15 font-arcade text-2xl text-coral">!</div>
+          <div>
+            <h2 class="font-arcade text-xl font-bold text-ink">QUIT CURRENT GAME?</h2>
+            <p class="mt-1 text-xs text-muted">Your current round progress will be lost.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="q-stay" type="button" class="btn-3d btn-slate py-3 text-xs">KEEP PLAYING</button>
+            <button id="q-leave" type="button" class="btn-3d btn-coral py-3 text-xs">QUIT TO MENU</button>
+          </div>
+        </div>
+      `, panel => {
+        panel.querySelector('#q-stay').addEventListener('click', closeModal);
+        panel.querySelector('#q-leave').addEventListener('click', () => { closeModal(); go('menu'); });
+      });
+    }
+
+    // =========================================================================
+    // 7. REUSABLE SCREEN BUILDERS (LOBBY, HOLD-REVEAL, GAME OVER)
+    // =========================================================================
+    function renderLobby(root, gameId, settingsHtml, onStart, minPlayers = 3) {
+      const g = getGame(gameId);
+      const isSetup = state.lobbyTab === 'setup';
+      const chips = state.players.map(n => playerChip(n)).join('');
+
+      root.innerHTML = `
+        <div class="screen-enter flex flex-1 flex-col gap-4">
+          <!-- Two-Tab Switcher -->
+          <div class="grid grid-cols-2 gap-2 rounded-2xl border-2 border-rim bg-bar p-1.5 no-select">
+            <button id="tab-setup" type="button" class="rounded-xl py-2.5 font-arcade text-xs font-bold transition ${isSetup ? 'text-canvas shadow' : 'text-muted'}" style="${isSetup ? `background:${g.accent}` : ''}">SETUP</button>
+            <button id="tab-info" type="button" class="rounded-xl py-2.5 font-arcade text-xs font-bold transition ${!isSetup ? 'text-canvas shadow' : 'text-muted'}" style="${!isSetup ? `background:${g.accent}` : ''}">INFO &amp; RULES</button>
+          </div>
+
+          ${isSetup ? `
+            <div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-arcade text-xs font-bold uppercase text-muted">CREW (${state.players.length} PLAYERS)</span>
+                <button id="btn-edit-crew" type="button" class="rounded-lg border border-rim bg-canvas px-2.5 py-1 text-[11px] font-bold text-cyan">EDIT CREW</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${chips}</div>
+              ${state.players.length < minPlayers ? `<p class="text-xs font-bold text-coral">Needs at least ${minPlayers} players! Tap EDIT CREW.</p>` : ''}
+            </div>
+
+            ${settingsHtml ? `<div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-3">${settingsHtml}</div>` : ''}
+
+            <button id="btn-play-now" type="button" class="btn-3d ${g.btnClass} w-full py-4 text-base no-select">PLAY ${g.name}</button>
+          ` : `
+            <div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-4">
+              <div class="flex items-center gap-4">
+                <div class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-rim" style="background:${g.bg}">${g.svg}</div>
+                <div>
+                  <h2 class="font-arcade text-2xl font-bold" style="color:${g.accent}">${g.name}</h2>
+                  <div class="mt-1 flex gap-2 text-[11px] font-bold text-muted">
+                    <span class="rounded-md bg-canvas px-2 py-0.5">${g.players}</span>
+                    <span class="rounded-md bg-canvas px-2 py-0.5">${g.time}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="font-arcade text-xs font-bold uppercase text-cyan">HOW TO PLAY</div>
+                ${g.steps.map((s, i) => `<p class="text-xs leading-relaxed text-ink/90"><strong style="color:${g.accent}">${i + 1}.</strong> ${esc(s)}</p>`).join('')}
+              </div>
+              <div class="rounded-2xl bg-canvas p-3 text-xs space-y-1.5">
+                <p><strong class="text-amber">What's Inside:</strong> <span class="text-muted">${esc(g.inside)}</span></p>
+                <p><strong class="text-emerald">How to Win:</strong> <span class="text-muted">${esc(g.win)}</span></p>
+                <p><strong class="text-violet">Pro Tip:</strong> <span class="text-muted">${esc(g.tip)}</span></p>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button id="btn-go-setup" type="button" class="btn-3d btn-slate py-3.5 text-xs">EDIT SETUP</button>
+                <button id="btn-play-now" type="button" class="btn-3d ${g.btnClass} py-3.5 text-xs">PLAY NOW</button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+
+      root.querySelector('#tab-setup').addEventListener('click', () => { sfx.tap(); state.lobbyTab = 'setup'; render(); });
+      root.querySelector('#tab-info').addEventListener('click', () => { sfx.tap(); state.lobbyTab = 'info'; render(); });
+      const editBtn = root.querySelector('#btn-edit-crew');
+      if (editBtn) editBtn.addEventListener('click', () => { sfx.tap(); openRosterModal(); });
+      const goSetup = root.querySelector('#btn-go-setup');
+      if (goSetup) goSetup.addEventListener('click', () => { sfx.tap(); state.lobbyTab = 'setup'; render(); });
+      root.querySelector('#btn-play-now').addEventListener('click', () => {
+        if (state.players.length < minPlayers) return showToast(`Need at least ${minPlayers} players!`);
+        sfx.tap();
+        onStart();
+      });
+    }
+
+    function renderHoldReveal(root, playerName, stepLabel, secretHtml, onNext, accent = '#FF4D6D', btnLabel = 'PASS TO NEXT PLAYER') {
+      const c = pColor(playerName);
+      let seen = false;
+      root.innerHTML = `
+        <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center no-select">
+          <div class="space-y-2">
+            <span class="rounded-full border border-rim bg-card px-3 py-1 text-[11px] font-bold uppercase text-muted">${esc(stepLabel)}</span>
+            <div class="flex items-center justify-center gap-2 pt-1">
+              ${pawnSvg(c, 28)}
+              <h2 class="font-arcade text-2xl font-bold" style="color:${c}">${esc(playerName)}</h2>
+            </div>
+            <p class="text-xs text-muted">Make sure nobody else is peeking!</p>
+          </div>
+
+          <div id="hold-box" class="flex min-h-[230px] flex-col items-center justify-center rounded-3xl border-2 bg-card p-6 transition" style="border-color:${c}88; touch-action:none;">
+            <div id="hold-cover" class="space-y-2">
+              <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-canvas text-3xl">👆</div>
+              <div class="font-arcade text-lg font-bold text-ink">HOLD TO REVEAL</div>
+              <div class="text-xs text-muted">Release to hide immediately</div>
+            </div>
+            <div id="hold-secret" class="hidden w-full space-y-2">${secretHtml}</div>
+          </div>
+
+          <button id="btn-hold-next" type="button" disabled class="btn-3d btn-slate w-full py-4 text-sm opacity-40">${esc(btnLabel)}</button>
+        </div>
+      `;
+
+      const box = root.querySelector('#hold-box');
+      const cover = root.querySelector('#hold-cover');
+      const secret = root.querySelector('#hold-secret');
+      const nextBtn = root.querySelector('#btn-hold-next');
+
+      const show = e => {
+        e.preventDefault();
+        cover.classList.add('hidden');
+        secret.classList.remove('hidden');
+        box.style.borderColor = accent;
+        if (!seen) {
+          seen = true;
+          sfx.reveal();
+          nextBtn.disabled = false;
+          nextBtn.classList.remove('opacity-40', 'btn-slate');
+          nextBtn.classList.add('btn-cyan');
+        }
+      };
+      const hide = () => {
+        secret.classList.add('hidden');
+        cover.classList.remove('hidden');
+        box.style.borderColor = `${c}88`;
+      };
+
+      box.addEventListener('pointerdown', show);
+      box.addEventListener('pointerup', hide);
+      box.addEventListener('pointerleave', hide);
+      box.addEventListener('pointercancel', hide);
+      nextBtn.addEventListener('click', () => { if (seen) { sfx.tap(); onNext(); } });
+    }
+
+    function renderGameOver(root, title, subtitle, detailsHtml, gameId, onAgain, accent = '#10B981') {
+      const g = getGame(gameId);
+      root.innerHTML = `
+        <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+          <div class="space-y-4">
+            <div class="rounded-3xl border-2 bg-card p-6" style="border-color:${accent}">
+              <h2 class="font-arcade text-3xl font-bold" style="color:${accent}">${esc(title)}</h2>
+              <p class="mt-1 text-xs font-bold text-muted">${esc(subtitle)}</p>
+            </div>
+            ${detailsHtml}
+          </div>
+          <div class="grid grid-cols-2 gap-3 no-select">
+            <button id="over-setup" type="button" class="btn-3d btn-slate py-4 text-sm">SETUP</button>
+            <button id="over-again" type="button" class="btn-3d ${g.btnClass} py-4 text-sm">PLAY AGAIN</button>
+          </div>
+        </div>
+      `;
+      root.querySelector('#over-setup').addEventListener('click', () => { sfx.tap(); state.lobbyTab = 'setup'; go(`${gameId}-lobby`, gameId); });
+      root.querySelector('#over-again').addEventListener('click', () => { sfx.tap(); onAgain(); });
+    }
+
+    // =========================================================================
+    // 8. MAIN MENU
+    // =========================================================================
+    function renderMenu(root) {
+      const filters = [
+        ['all', 'ALL (12)'], ['deduction', 'DEDUCTION'], ['bluff', 'BLUFF & CHAOS'], ['fast', 'FAST & LOUD']
+      ];
+      const list = state.filter === 'all' ? GAMES : GAMES.filter(g => g.cat === state.filter);
+
+      root.innerHTML = `
+        <div class="screen-enter space-y-4">
+          <!-- Category Filter Pills -->
+          <div class="flex gap-2 overflow-x-auto pb-1 no-select">
+            ${filters.map(([k, lbl]) => `
+              <button data-f="${k}" type="button" class="flt-btn shrink-0 rounded-full border-2 px-3.5 py-1.5 font-arcade text-xs font-bold transition ${state.filter === k ? 'border-cyan bg-cyan text-canvas' : 'border-rim bg-card text-muted'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          <!-- 2-Column Arcade Tile Grid -->
+          <div class="grid grid-cols-2 gap-3.5 no-select">
+            ${list.map(g => `
+              <button data-g="${g.id}" type="button" class="game-tile text-left" style="background:${g.bg}; border-color:${g.accent}88;">
+                ${g.ribbon ? `<div class="ribbon text-white" style="background:${g.ribbonBg}">${g.ribbon}</div>` : ''}
+                <span class="absolute top-2.5 left-2.5 z-10 rounded-full border border-rim bg-canvas/90 px-2 py-0.5 font-arcade text-[10px] font-bold text-ink shadow">${g.players}</span>
+                <div class="absolute inset-0 h-full w-full">${g.svg}</div>
+                <div class="absolute inset-x-2.5 bottom-2.5 z-10 rounded-xl border-2 border-canvas/40 py-1.5 text-center font-arcade text-xs font-bold tracking-wide text-canvas shadow-lg" style="background:${g.accent}">${g.name}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('.flt-btn').forEach(b => b.addEventListener('click', () => {
+        sfx.tap(); state.filter = b.dataset.f; render();
+      }));
+      root.querySelectorAll('.game-tile').forEach(b => b.addEventListener('click', () => {
+        sfx.tap(); state.lobbyTab = 'setup'; go(`${b.dataset.g}-lobby`, b.dataset.g);
+      }));
+    }
+
+    // =========================================================================
+    // 9. GAME 1: IMPOSTOR
+    // =========================================================================
+    const IMP_CAT_META = {
+      All:      { icon: '🎲', label: 'All Mix',  sub: 'Every pack',     color: '#00D4FF' },
+      Party:    { icon: '🎉', label: 'Party',    sub: 'Desi & Memes',   color: '#FF4D6D' },
+      Food:     { icon: '🍕', label: 'Food',     sub: 'Tasty & spicy',  color: '#FBBF24' },
+      Places:   { icon: '🗺️', label: 'Places',   sub: 'Around town',    color: '#10B981' },
+      Tech:     { icon: '📱', label: 'Tech',     sub: 'Apps & gadgets', color: '#38BDF8' },
+      Movies:   { icon: '🎬', label: 'Movies',   sub: 'Cinema & lore',  color: '#8B5CF6' },
+      Animals:  { icon: '🦁', label: 'Animals',  sub: 'Wild & cute',    color: '#FB923C' },
+      Everyday: { icon: '🎒', label: 'Everyday', sub: 'Daily stuff',    color: '#EC4899' }
+    };
+
+    function startImpostor() {
+      const selectedCats = (!Array.isArray(state.cfg.impCats) || state.cfg.impCats.includes('All'))
+        ? Object.keys(IMP_WORDS)
+        : state.cfg.impCats.filter(c => IMP_WORDS[c]);
+      const activeCats = selectedCats.length ? selectedCats : Object.keys(IMP_WORDS);
+      // Pool all pairs from selected categories so every word pair has an equal chance
+      const pool = [];
+      activeCats.forEach(c => {
+        IMP_WORDS[c].forEach(pair => pool.push({ cat: c, pair }));
+      });
+      const pick = rand(pool);
+      const chosenCat = pick.cat;
+      const pair = pick.pair;
+      const flip = Math.random() < 0.5;
+      const civWord = flip ? pair[0] : pair[1];
+      const impWord = state.cfg.impMode === 'blank' ? null : (flip ? pair[1] : pair[0]);
+      const count = Math.min(state.cfg.impCount, Math.max(1, Math.floor((state.players.length - 1) / 2)));
+      const impIdxs = new Set(shuffle(state.players.map((_, i) => i)).slice(0, count));
+
+      state.match = {
+        cat: chosenCat, mode: state.cfg.impMode, civWord, impWord,
+        roster: state.players.map((name, i) => ({ id: i, name, isImp: impIdxs.has(i), alive: true })),
+        idx: 0, speaker: rand(state.players), time: state.cfg.impTime, running: false, winner: null
+      };
+      go('impostor-reveal', 'impostor');
+    }
+
+    function renderImpostor(root) {
+      const m = state.match;
+      if (state.screen === 'impostor-lobby') {
+        const allKeys = Object.keys(IMP_WORDS);
+        const cats = ['All', ...allKeys];
+        const selCats = Array.isArray(state.cfg.impCats) && state.cfg.impCats.length ? state.cfg.impCats : ['All'];
+        const isAll = selCats.includes('All');
+        const allPairsTotal = allKeys.reduce((sum, k) => sum + IMP_WORDS[k].length, 0);
+        const activePairsTotal = isAll
+          ? allPairsTotal
+          : selCats.reduce((sum, k) => sum + (IMP_WORDS[k] ? IMP_WORDS[k].length : 0), 0);
+        const summaryLabel = isAll
+          ? `ALL MIX • ${allPairsTotal} PAIRS`
+          : selCats.length === 1
+            ? `${selCats[0].toUpperCase()} • ${activePairsTotal} PAIRS`
+            : `${selCats.length} PACKS • ${activePairsTotal} PAIRS`;
+
+        const maxImp = Math.max(1, Math.floor((state.players.length - 1) / 2));
+        if (state.cfg.impCount > maxImp) state.cfg.impCount = maxImp;
+
+        const catTilesHtml = cats.map(c => {
+          const meta = IMP_CAT_META[c] || { icon: '✨', label: c, sub: 'Word pack', color: '#00D4FF' };
+          const cnt = c === 'All' ? allPairsTotal : IMP_WORDS[c].length;
+          const isSel = c === 'All' ? isAll : (!isAll && selCats.includes(c));
+          return `
+            <button data-cat="${esc(c)}" type="button" class="imp-cat-btn relative flex items-center gap-2.5 rounded-2xl border-2 p-2.5 text-left transition active:scale-95 no-select" style="${isSel ? `border-color:${meta.color};background:${meta.color}1F;box-shadow:0 0 14px ${meta.color}2B;` : 'border-color:#283152;background:#0B0E17;'}">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg" style="background:${meta.color}24">${meta.icon}</span>
+              <div class="min-w-0 flex-1 pr-3">
+                <div class="font-arcade text-xs font-bold leading-tight truncate ${isSel ? 'text-ink' : 'text-ink/80'}">${esc(meta.label)}</div>
+                <div class="mt-0.5 text-[10px] font-bold text-muted truncate">${isSel ? `${cnt} pairs` : esc(meta.sub)}</div>
+              </div>
+              ${isSel
+                ? `<span class="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black text-canvas" style="background:${meta.color}">✓</span>`
+                : `<span class="absolute top-1.5 right-1.5 rounded-md bg-card px-1.5 py-0.5 font-arcade text-[9px] font-bold text-muted">${cnt}</span>`}
+            </button>
+          `;
+        }).join('');
+
+        renderLobby(root, 'impostor', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">MODE</span>
+            <div class="flex gap-1.5">
+              ${[['similar','Similar Word'],['blank','Blank Card']].map(([k,l]) => `<button data-im="${k}" type="button" class="imp-m rounded-xl border-2 px-3 py-1.5 font-arcade text-xs transition ${state.cfg.impMode===k?'border-coral bg-coral text-white':'border-rim bg-canvas text-muted'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold pt-1">
+            <span class="text-muted">IMPOSTORS</span>
+            <div class="flex items-center gap-2">
+              <button id="imp-dec" type="button" class="h-8 w-8 rounded-xl border border-rim bg-canvas font-arcade text-ink active:scale-95">−</button>
+              <span class="w-5 text-center font-arcade text-base text-coral">${state.cfg.impCount}</span>
+              <button id="imp-inc" type="button" class="h-8 w-8 rounded-xl border border-rim bg-canvas font-arcade text-ink active:scale-95">+</button>
+            </div>
+          </div>
+          <div class="border-t border-rim/70 pt-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-arcade text-xs font-bold uppercase text-muted">WORD PACKS</span>
+              <span class="rounded-full border border-cyan/40 bg-cyan/15 px-2.5 py-0.5 font-arcade text-[10px] font-bold text-cyan">${esc(summaryLabel)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">${catTilesHtml}</div>
+            <p class="text-center text-[10px] font-bold text-muted">Tap a pack to solo it • Tap more to mix packs</p>
+          </div>
+        `, startImpostor, 3);
+        root.querySelectorAll('.imp-m').forEach(b => b.addEventListener('click', () => { sfx.tap(); state.cfg.impMode = b.dataset.im; render(); }));
+        root.querySelectorAll('.imp-cat-btn').forEach(b => b.addEventListener('click', () => {
+          sfx.tap();
+          const c = b.dataset.cat;
+          if (c === 'All') {
+            state.cfg.impCats = ['All'];
+          } else if (state.cfg.impCats.includes('All')) {
+            // 1-tap solo selection directly from All Mix
+            state.cfg.impCats = [c];
+          } else if (state.cfg.impCats.includes(c)) {
+            state.cfg.impCats = state.cfg.impCats.length === 1
+              ? ['All']
+              : state.cfg.impCats.filter(x => x !== c);
+          } else {
+            const next = [...state.cfg.impCats, c];
+            state.cfg.impCats = next.length >= allKeys.length ? ['All'] : next;
+          }
+          render();
+        }));
+        const dec = root.querySelector('#imp-dec'), inc = root.querySelector('#imp-inc');
+        if (dec) dec.addEventListener('click', () => { sfx.tap(); state.cfg.impCount = Math.max(1, state.cfg.impCount - 1); render(); });
+        if (inc) inc.addEventListener('click', () => { sfx.tap(); state.cfg.impCount = Math.min(maxImp, state.cfg.impCount + 1); render(); });
+        return;
+      }
+
+      if (state.screen === 'impostor-reveal') {
+        const p = m.roster[m.idx];
+        let secret = '';
+        let cardAccent = '#00D4FF';
+
+        if (m.mode === 'blank') {
+          if (p.isImp) {
+            cardAccent = '#FF4D6D';
+            secret = `
+              <span class="rounded-full bg-coral/20 px-3 py-1 text-xs font-bold text-coral">YOU ARE THE IMPOSTOR</span>
+              <div class="font-arcade text-3xl font-bold text-ink">BLANK CARD</div>
+              <div class="inline-block rounded-xl border border-amber/40 bg-canvas px-3 py-1.5 text-xs font-bold text-amber">CATEGORY: ${esc(m.cat.toUpperCase())}</div>
+              <p class="text-xs text-muted">Use the category hint to bluff and blend in!</p>
+            `;
+          } else {
+            cardAccent = '#10B981';
+            secret = `
+              <span class="rounded-full bg-emerald/20 px-3 py-1 text-xs font-bold text-emerald">CIVILIAN • ${esc(m.cat.toUpperCase())}</span>
+              <div class="font-arcade text-3xl font-bold text-ink">${esc(m.civWord)}</div>
+              <p class="text-xs text-muted">Give a subtle clue without giving it away!</p>
+            `;
+          }
+        } else {
+          // Similar Word mode: identical card styling & neutral label so nobody (not even the Impostor) knows their role
+          const word = p.isImp ? m.impWord : m.civWord;
+          secret = `
+            <span class="rounded-full bg-cyan/20 px-3 py-1 text-xs font-bold text-cyan">YOUR SECRET WORD</span>
+            <div class="font-arcade text-3xl font-bold text-ink">${esc(word)}</div>
+            <p class="text-xs text-muted">Give a subtle clue—anyone could be the Impostor!</p>
+          `;
+        }
+
+        renderHoldReveal(root, p.name, `PLAYER ${m.idx + 1} OF ${m.roster.length}`, secret, () => {
+          m.idx++;
+          go(m.idx >= m.roster.length ? 'impostor-discuss' : 'impostor-reveal', 'impostor');
+        }, cardAccent, m.idx + 1 >= m.roster.length ? 'START DISCUSSION' : 'NEXT PLAYER');
+        return;
+      }
+
+      if (state.screen === 'impostor-discuss') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="space-y-4">
+              <div class="rounded-3xl border-2 border-rim bg-card p-5 space-y-2">
+                <div class="text-[11px] font-bold uppercase text-muted">FIRST SPEAKER</div>
+                <div class="flex items-center justify-center gap-2">${pawnSvg(pColor(m.speaker), 26)}<span class="font-arcade text-2xl font-bold" style="color:${pColor(m.speaker)}">${esc(m.speaker)}</span></div>
+              </div>
+              <div class="rounded-3xl border-2 border-rim bg-card p-5 space-y-3">
+                <div id="imp-tmr" class="font-arcade text-5xl font-bold text-ink">${fmtTime(m.time)}</div>
+                <div class="flex justify-center gap-2">
+                  <button id="imp-tbtn" type="button" class="btn-3d btn-cyan px-5 py-2.5 text-xs">START</button>
+                  <button id="imp-plus" type="button" class="btn-3d btn-slate px-4 py-2.5 text-xs">+30s</button>
+                </div>
+              </div>
+            </div>
+            <button id="imp-vote" type="button" class="btn-3d btn-coral w-full py-4 text-base">VOTE OUT SUSPECT</button>
+          </div>
+        `;
+        const disp = root.querySelector('#imp-tmr'), tbtn = root.querySelector('#imp-tbtn');
+        tbtn.addEventListener('click', () => {
+          sfx.tap();
+          if (m.running) { activeTimers.clearAll(); m.running = false; tbtn.textContent = 'START'; }
+          else {
+            m.running = true; tbtn.textContent = 'PAUSE';
+            activeTimers.setInterval(() => {
+              if (m.time > 0) { m.time--; disp.textContent = fmtTime(m.time); if (m.time === 0) { activeTimers.clearAll(); m.running = false; sfx.buzz(); showToast("Time's up!"); } }
+            }, 1000);
+          }
+        });
+        root.querySelector('#imp-plus').addEventListener('click', () => { m.time += 30; disp.textContent = fmtTime(m.time); });
+        root.querySelector('#imp-vote').addEventListener('click', () => { sfx.tap(); go('impostor-vote', 'impostor'); });
+        return;
+      }
+
+      if (state.screen === 'impostor-vote') {
+        const alive = m.roster.filter(p => p.alive);
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <h2 class="font-arcade text-center text-2xl font-bold text-coral">WHO IS THE IMPOSTOR?</h2>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${alive.map(p => `<button data-id="${p.id}" type="button" class="v-btn flex items-center gap-2 rounded-2xl border-2 border-rim bg-card p-3.5 text-left font-bold">${pawnSvg(pColor(p.name), 22)}<span class="truncate text-sm">${esc(p.name)}</span></button>`).join('')}
+              </div>
+            </div>
+            <button id="v-conf" type="button" disabled class="btn-3d btn-slate w-full py-4 text-base opacity-40">ELIMINATE</button>
+          </div>
+        `;
+        const conf = root.querySelector('#v-conf');
+        root.querySelectorAll('.v-btn').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = alive.find(x => x.id === Number(b.dataset.id));
+          root.querySelectorAll('.v-btn').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#FF4D6D';
+          conf.disabled = false; conf.classList.remove('opacity-40', 'btn-slate'); conf.classList.add('btn-coral');
+        }));
+        conf.addEventListener('click', () => {
+          if (!sel) return;
+          sel.alive = false;
+          const aImp = m.roster.filter(x => x.alive && x.isImp).length;
+          const aCiv = m.roster.filter(x => x.alive && !x.isImp).length;
+          if (aImp === 0) m.winner = 'civilians';
+          else if (aImp >= aCiv) m.winner = 'impostor';
+          if (m.winner) {
+            recordGameEnd(m.roster.filter(x => m.winner === 'civilians' ? !x.isImp : x.isImp).map(x => x.name));
+            go('impostor-over', 'impostor');
+          } else {
+            showToast(`${sel.name} was ${sel.isImp ? 'an IMPOSTOR' : 'a CIVILIAN'}! Keep playing.`);
+            m.speaker = rand(m.roster.filter(x => x.alive)).name;
+            go('impostor-discuss', 'impostor');
+          }
+        });
+        return;
+      }
+
+      if (state.screen === 'impostor-over') {
+        const civWon = m.winner === 'civilians';
+        const imps = m.roster.filter(x => x.isImp).map(x => playerChip(x.name)).join(' ');
+        renderGameOver(root, civWon ? 'CIVILIANS WIN!' : 'IMPOSTOR WINS!', `Category: ${m.cat} • Secret words revealed`, `
+          <div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-2 text-xs">
+            <div><span class="text-muted">Civilian Word:</span> <strong class="font-arcade text-base text-emerald">${esc(m.civWord)}</strong></div>
+            <div><span class="text-muted">Impostor Word:</span> <strong class="font-arcade text-base text-coral">${m.impWord ? esc(m.impWord) : 'BLANK CARD'}</strong></div>
+            <div class="pt-1 flex flex-wrap justify-center gap-1.5">${imps}</div>
+          </div>
+        `, 'impostor', startImpostor, civWon ? '#10B981' : '#FF4D6D');
+      }
+    }
+
+    // =========================================================================
+    // 10. GAME 2: SPY LOCATION
+    // =========================================================================
+    function startSpy() {
+      const loc = rand(SPY_LOCS);
+      const spyIdx = Math.floor(Math.random() * state.players.length);
+      const roles = shuffle(loc.r);
+      state.match = {
+        loc,
+        roster: state.players.map((name, i) => ({ id: i, name, isSpy: i === spyIdx, role: roles[i % roles.length] })),
+        idx: 0, time: state.cfg.spyTime, running: false, winner: null
+      };
+      go('spy-reveal', 'spy');
+    }
+
+    function renderSpy(root) {
+      const m = state.match;
+      if (state.screen === 'spy-lobby') return renderLobby(root, 'spy', '', startSpy, 3);
+      if (state.screen === 'spy-reveal') {
+        const p = m.roster[m.idx];
+        const sec = p.isSpy
+          ? `<span class="rounded-full bg-coral/20 px-3 py-1 text-xs font-bold text-coral">YOU ARE THE SPY</span><div class="font-arcade text-2xl font-bold text-ink">FIGURE OUT THE LOCATION!</div>`
+          : `<span class="rounded-full bg-emerald/20 px-3 py-1 text-xs font-bold text-emerald">${esc(m.loc.n)}</span><div class="font-arcade text-2xl font-bold text-ink">Role: ${esc(p.role)}</div>`;
+        return renderHoldReveal(root, p.name, `PLAYER ${m.idx + 1} OF ${m.roster.length}`, sec, () => {
+          m.idx++; go(m.idx >= m.roster.length ? 'spy-discuss' : 'spy-reveal', 'spy');
+        }, '#10B981', m.idx + 1 >= m.roster.length ? 'START INTERROGATION' : 'NEXT PLAYER');
+      }
+      if (state.screen === 'spy-discuss') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="rounded-3xl border-2 border-rim bg-card p-6 space-y-3">
+              <div class="text-xs font-bold uppercase text-emerald">ASK QUESTIONS AROUND THE ROOM</div>
+              <div id="spy-tmr" class="font-arcade text-5xl font-bold text-ink">${fmtTime(m.time)}</div>
+              <button id="spy-tbtn" type="button" class="btn-3d btn-cyan px-6 py-2.5 text-xs">START CLOCK</button>
+            </div>
+            <button id="spy-vbtn" type="button" class="btn-3d btn-emerald w-full py-4 text-base">VOTE OUT THE SPY</button>
+          </div>
+        `;
+        const disp = root.querySelector('#spy-tmr'), tbtn = root.querySelector('#spy-tbtn');
+        tbtn.addEventListener('click', () => {
+          if (m.running) { activeTimers.clearAll(); m.running = false; tbtn.textContent = 'START CLOCK'; }
+          else {
+            m.running = true; tbtn.textContent = 'PAUSE';
+            activeTimers.setInterval(() => { if (m.time > 0) { m.time--; disp.textContent = fmtTime(m.time); } }, 1000);
+          }
+        });
+        root.querySelector('#spy-vbtn').addEventListener('click', () => { sfx.tap(); go('spy-vote', 'spy'); });
+        return;
+      }
+      if (state.screen === 'spy-vote') {
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <h2 class="font-arcade text-center text-2xl font-bold text-emerald">WHO IS THE SPY?</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${m.roster.map(p => `<button data-id="${p.id}" type="button" class="sv-btn flex items-center gap-2 rounded-2xl border-2 border-rim bg-card p-3.5 font-bold">${pawnSvg(pColor(p.name), 22)}<span class="truncate text-sm">${esc(p.name)}</span></button>`).join('')}
+            </div>
+            <button id="sv-ok" type="button" disabled class="btn-3d btn-slate w-full py-4 text-base opacity-40">ACCUSE</button>
+          </div>
+        `;
+        const ok = root.querySelector('#sv-ok');
+        root.querySelectorAll('.sv-btn').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = m.roster.find(x => x.id === Number(b.dataset.id));
+          root.querySelectorAll('.sv-btn').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#10B981'; ok.disabled = false; ok.classList.remove('opacity-40','btn-slate'); ok.classList.add('btn-emerald');
+        }));
+        ok.addEventListener('click', () => {
+          if (!sel) return;
+          if (sel.isSpy) go('spy-guess', 'spy');
+          else { m.winner = 'spy'; recordGameEnd(m.roster.filter(x => x.isSpy).map(x => x.name)); go('spy-over', 'spy'); }
+        });
+        return;
+      }
+      if (state.screen === 'spy-guess') {
+        const opts = shuffle([m.loc.n, ...shuffle(SPY_LOCS.filter(l => l.n !== m.loc.n)).slice(0, 7).map(l => l.n)]);
+        root.innerHTML = `
+          <div class="screen-enter space-y-4 text-center">
+            <h2 class="font-arcade text-2xl font-bold text-amber">SPY CAUGHT! LAST CHANCE</h2>
+            <p class="text-xs text-muted">Guess the secret location to steal the win:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${opts.map(n => `<button data-loc="${esc(n)}" type="button" class="sg-btn btn-3d btn-slate py-3.5 text-xs">${esc(n)}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        root.querySelectorAll('.sg-btn').forEach(b => b.addEventListener('click', () => {
+          m.winner = b.dataset.loc === m.loc.n ? 'spy' : 'locals';
+          recordGameEnd(m.roster.filter(x => m.winner === 'locals' ? !x.isSpy : x.isSpy).map(x => x.name));
+          go('spy-over', 'spy');
+        }));
+        return;
+      }
+      if (state.screen === 'spy-over') {
+        const spy = m.roster.find(x => x.isSpy);
+        const locWon = m.winner === 'locals';
+        renderGameOver(root, locWon ? 'LOCALS WIN!' : 'SPY WINS!', `Location was ${m.loc.n}`, `
+          <div class="rounded-3xl border-2 border-rim bg-card p-4 flex justify-center">${playerChip(spy.name, ' (SPY)')}</div>
+        `, 'spy', startSpy, locWon ? '#10B981' : '#FF4D6D');
+      }
+    }
+
+    // =========================================================================
+    // 11. GAME 3: ODD QUESTION
+    // =========================================================================
+    function startOddQ() {
+      const pair = rand(ODD_QS);
+      const impIdx = Math.floor(Math.random() * state.players.length);
+      state.match = {
+        realQ: pair[0], decoyQ: pair[1],
+        roster: state.players.map((name, i) => ({ id: i, name, isImp: i === impIdx, ans: '' })),
+        idx: 0, winner: null
+      };
+      go('oddq-input', 'oddq');
+    }
+
+    function renderOddQ(root) {
+      const m = state.match;
+      if (state.screen === 'oddq-lobby') return renderLobby(root, 'oddq', '', startOddQ, 3);
+      if (state.screen === 'oddq-input') {
+        const p = m.roster[m.idx];
+        const q = p.isImp ? m.decoyQ : m.realQ;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="space-y-3">
+              <div class="flex items-center justify-center gap-2">${pawnSvg(pColor(p.name), 26)}<h2 class="font-arcade text-2xl font-bold" style="color:${pColor(p.name)}">${esc(p.name)}</h2></div>
+              <div class="rounded-3xl border-2 border-violet bg-card p-5">
+                <div class="text-[10px] font-bold uppercase text-violet">YOUR SECRET QUESTION</div>
+                <p class="mt-2 font-arcade text-xl font-bold text-ink">${esc(q)}</p>
+              </div>
+              <input id="oq-inp" type="text" maxlength="60" placeholder="Type your honest answer..." class="w-full rounded-2xl border-2 border-rim bg-card px-4 py-3.5 text-sm font-bold text-ink outline-none focus:border-violet" />
+            </div>
+            <button id="oq-next" type="button" class="btn-3d btn-violet w-full py-4 text-base">SUBMIT &amp; PASS</button>
+          </div>
+        `;
+        root.querySelector('#oq-next').addEventListener('click', () => {
+          const val = root.querySelector('#oq-inp').value.trim();
+          if (!val) return showToast('Type an answer first!');
+          sfx.tap(); p.ans = val; m.idx++;
+          go(m.idx >= m.roster.length ? 'oddq-vote' : 'oddq-input', 'oddq');
+        });
+        return;
+      }
+      if (state.screen === 'oddq-vote') {
+        const shuffled = shuffle(m.roster);
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="rounded-3xl border-2 border-violet bg-card p-4 text-center">
+                <div class="text-[10px] font-bold uppercase text-violet">THE REAL QUESTION WAS</div>
+                <p class="font-arcade text-lg font-bold text-ink">${esc(m.realQ)}</p>
+              </div>
+              <div class="space-y-2">
+                ${shuffled.map(p => `
+                  <button data-id="${p.id}" type="button" class="oq-v w-full rounded-2xl border-2 border-rim bg-card p-3.5 text-left" style="border-left:4px solid ${pColor(p.name)}">
+                    <div class="text-[11px] font-bold text-muted">${esc(p.name)}</div>
+                    <div class="font-arcade text-base text-ink">"${esc(p.ans)}"</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <button id="oq-conf" type="button" disabled class="btn-3d btn-slate w-full py-4 text-base opacity-40">VOTE OUT LIAR</button>
+          </div>
+        `;
+        const conf = root.querySelector('#oq-conf');
+        root.querySelectorAll('.oq-v').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = m.roster.find(x => x.id === Number(b.dataset.id));
+          root.querySelectorAll('.oq-v').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#8B5CF6'; conf.disabled = false; conf.classList.remove('opacity-40','btn-slate'); conf.classList.add('btn-violet');
+        }));
+        conf.addEventListener('click', () => {
+          if (!sel) return;
+          m.winner = sel.isImp ? 'crew' : 'imp';
+          recordGameEnd(m.roster.filter(x => m.winner === 'crew' ? !x.isImp : x.isImp).map(x => x.name));
+          go('oddq-over', 'oddq');
+        });
+        return;
+      }
+      if (state.screen === 'oddq-over') {
+        const imp = m.roster.find(x => x.isImp);
+        renderGameOver(root, m.winner === 'crew' ? 'CREW WINS!' : 'IMPOSTOR WINS!', `Decoy: "${m.decoyQ}"`, `
+          <div class="rounded-3xl border-2 border-rim bg-card p-4 flex justify-center">${playerChip(imp.name, ' (IMPOSTOR)')}</div>
+        `, 'oddq', startOddQ, m.winner === 'crew' ? '#10B981' : '#FF4D6D');
+      }
+    }
+
+    // =========================================================================
+    // 12. GAME 4: MAFIA
+    // =========================================================================
+    function startMafia() {
+      const n = state.players.length;
+      const roles = ['mafia', 'doctor', 'detective'];
+      if (n >= 7) roles.push('mafia');
+      while (roles.length < n) roles.push('villager');
+      const shuf = shuffle(roles);
+      state.match = {
+        roster: state.players.map((name, i) => ({ id: i, name, role: shuf[i], alive: true })),
+        idx: 0, night: 1, killId: null, saveId: null, lastReport: '', winner: null
+      };
+      go('mafia-reveal', 'mafia');
+    }
+
+    function checkMafiaWin(m) {
+      const maf = m.roster.filter(p => p.alive && p.role === 'mafia').length;
+      const town = m.roster.filter(p => p.alive && p.role !== 'mafia').length;
+      if (maf === 0) return 'town';
+      if (maf >= town) return 'mafia';
+      return null;
+    }
+
+    function renderMafia(root) {
+      const m = state.match;
+      if (state.screen === 'mafia-lobby') return renderLobby(root, 'mafia', '', startMafia, 4);
+      if (state.screen === 'mafia-reveal') {
+        const p = m.roster[m.idx];
+        const meta = { mafia:['MAFIA','#FF4D6D','Eliminate Town at night'], doctor:['DOCTOR','#10B981','Save 1 player each night'], detective:['DETECTIVE','#00D4FF','Investigate 1 suspect each night'], villager:['VILLAGER','#FBBF24','Find and vote out Mafia'] }[p.role];
+        return renderHoldReveal(root, p.name, `ROLE ${m.idx + 1} OF ${m.roster.length}`, `
+          <div class="font-arcade text-3xl font-bold" style="color:${meta[1]}">${meta[0]}</div>
+          <p class="text-xs text-muted">${meta[2]}</p>
+        `, () => {
+          m.idx++;
+          if (m.idx >= m.roster.length) { m.idx = 0; m.killId = null; m.saveId = null; go('mafia-night', 'mafia'); }
+          else go('mafia-reveal', 'mafia');
+        }, meta[1]);
+      }
+      if (state.screen === 'mafia-night') {
+        const alive = m.roster.filter(p => p.alive);
+        const p = alive[m.idx];
+        const targets = alive.filter(t => t.id !== p.id);
+        let acted = false;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="space-y-2">
+              <span class="rounded-full bg-card px-3 py-1 text-[11px] font-bold text-muted">NIGHT ${m.night}</span>
+              <div class="flex items-center justify-center gap-2">${pawnSvg(pColor(p.name), 26)}<h2 class="font-arcade text-2xl font-bold" style="color:${pColor(p.name)}">${esc(p.name)}</h2></div>
+            </div>
+            <div id="mf-box" class="rounded-3xl border-2 border-rim bg-card p-5 space-y-3">
+              <button id="mf-open" type="button" class="btn-3d btn-coral w-full py-4 text-sm">TAP TO TAKE NIGHT TURN</button>
+              <div id="mf-act" class="hidden space-y-2"></div>
+            </div>
+            <button id="mf-next" type="button" disabled class="btn-3d btn-slate w-full py-4 text-sm opacity-40">FINISH TURN</button>
+          </div>
+        `;
+        const openBtn = root.querySelector('#mf-open'), actBox = root.querySelector('#mf-act'), nextBtn = root.querySelector('#mf-next');
+        const enableNext = () => { acted = true; nextBtn.disabled = false; nextBtn.classList.remove('opacity-40','btn-slate'); nextBtn.classList.add('btn-cyan'); };
+        openBtn.addEventListener('click', () => {
+          sfx.tap(); openBtn.classList.add('hidden'); actBox.classList.remove('hidden');
+          if (p.role === 'villager') {
+            actBox.innerHTML = `<p class="font-arcade text-lg text-amber">VILLAGER</p><p class="text-xs text-muted">Wait 2 seconds so nobody suspects you, then tap Finish Turn.</p>`;
+            enableNext();
+          } else {
+            const prompt = p.role === 'mafia' ? 'Choose target to eliminate:' : p.role === 'doctor' ? 'Choose player to protect:' : 'Choose player to investigate:';
+            const list = p.role === 'doctor' ? alive : targets;
+            actBox.innerHTML = `<p class="text-xs font-bold text-ink">${prompt}</p><div class="grid grid-cols-2 gap-2">${list.map(t => `<button data-tid="${t.id}" class="mt-btn rounded-xl border border-rim bg-canvas p-2.5 text-xs font-bold">${esc(t.name)}</button>`).join('')}</div><div id="mf-res" class="text-xs font-bold text-cyan pt-1"></div>`;
+            actBox.querySelectorAll('.mt-btn').forEach(b => b.addEventListener('click', () => {
+              const tid = Number(b.dataset.tid);
+              const t = m.roster.find(x => x.id === tid);
+              sfx.tap();
+              actBox.querySelectorAll('.mt-btn').forEach(x => x.disabled = true);
+              b.style.borderColor = '#00D4FF';
+              if (p.role === 'mafia') m.killId = tid;
+              else if (p.role === 'doctor') m.saveId = tid;
+              else actBox.querySelector('#mf-res').textContent = `${t.name} is ${t.role === 'mafia' ? 'MAFIA!' : 'NOT Mafia.'}`;
+              enableNext();
+            }));
+          }
+        });
+        nextBtn.addEventListener('click', () => {
+          if (!acted) return;
+          m.idx++;
+          if (m.idx >= alive.length) {
+            if (m.killId !== null && m.killId !== m.saveId) {
+              const vic = m.roster.find(x => x.id === m.killId);
+              vic.alive = false;
+              m.lastReport = `${vic.name} was eliminated during the night!`;
+            } else m.lastReport = 'Everyone survived the night!';
+            m.winner = checkMafiaWin(m);
+            if (m.winner) { recordGameEnd(m.roster.filter(x => m.winner === 'town' ? x.role !== 'mafia' : x.role === 'mafia').map(x => x.name)); go('mafia-over', 'mafia'); }
+            else go('mafia-day', 'mafia');
+          } else go('mafia-night', 'mafia');
+        });
+        return;
+      }
+      if (state.screen === 'mafia-day') {
+        const alive = m.roster.filter(p => p.alive);
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="rounded-3xl border-2 border-coral bg-card p-4 text-center">
+                <div class="text-[10px] font-bold uppercase text-coral">MORNING REPORT</div>
+                <p class="font-arcade text-lg text-ink">${esc(m.lastReport)}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${alive.map(p => `<button data-id="${p.id}" class="md-btn flex items-center gap-2 rounded-2xl border-2 border-rim bg-card p-3 font-bold">${pawnSvg(pColor(p.name), 20)}<span class="truncate text-xs">${esc(p.name)}</span></button>`).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="md-skip" class="btn-3d btn-slate py-3.5 text-xs">SKIP VOTE</button>
+              <button id="md-vote" disabled class="btn-3d btn-slate py-3.5 text-xs opacity-40">VOTE OUT</button>
+            </div>
+          </div>
+        `;
+        const vbtn = root.querySelector('#md-vote');
+        root.querySelectorAll('.md-btn').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = alive.find(x => x.id === Number(b.dataset.id));
+          root.querySelectorAll('.md-btn').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#FF4D6D'; vbtn.disabled = false; vbtn.classList.remove('opacity-40','btn-slate'); vbtn.classList.add('btn-coral');
+        }));
+        const nextNight = () => {
+          m.winner = checkMafiaWin(m);
+          if (m.winner) { recordGameEnd(m.roster.filter(x => m.winner === 'town' ? x.role !== 'mafia' : x.role === 'mafia').map(x => x.name)); go('mafia-over', 'mafia'); }
+          else { m.night++; m.idx = 0; m.killId = null; m.saveId = null; go('mafia-night', 'mafia'); }
+        };
+        root.querySelector('#md-skip').addEventListener('click', () => { sfx.tap(); nextNight(); });
+        vbtn.addEventListener('click', () => { if (!sel) return; sel.alive = false; showToast(`${sel.name} was voted out!`); nextNight(); });
+        return;
+      }
+      if (state.screen === 'mafia-over') {
+        const townWon = m.winner === 'town';
+        renderGameOver(root, townWon ? 'TOWN WINS!' : 'MAFIA WINS!', 'All roles revealed', `
+          <div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-1.5 text-left text-xs">
+            ${m.roster.map(p => `<div class="flex justify-between"><span>${esc(p.name)}</span><strong class="uppercase text-cyan">${p.role}</strong></div>`).join('')}
+          </div>
+        `, 'mafia', startMafia, townWon ? '#10B981' : '#FF4D6D');
+      }
+    }
+
+    // =========================================================================
+    // 13. GAME 5: WAVELENGTH
+    // =========================================================================
+    function startWave() {
+      const scores = {}; state.players.forEach(p => scores[p] = 0);
+      state.match = {
+        round: 1, maxRounds: state.cfg.waveRounds, pIdx: 0, scores,
+        spec: rand(WAVE_SPECS), target: Math.floor(15 + Math.random() * 70), guess: 50, clue: ''
+      };
+      go('wavelength-psychic', 'wavelength');
+    }
+
+    function renderWave(root) {
+      const m = state.match;
+      if (state.screen === 'wavelength-lobby') {
+        renderLobby(root, 'wavelength', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">ROUNDS</span>
+            <div class="flex gap-1.5">${[3,5,7].map(r => `<button data-r="${r}" class="wr-b rounded-lg px-3 py-1 ${state.cfg.waveRounds===r?'bg-cyan text-canvas':'bg-canvas text-muted'}">${r}</button>`).join('')}</div>
+          </div>
+        `, startWave, 2);
+        root.querySelectorAll('.wr-b').forEach(b => b.addEventListener('click', () => { state.cfg.waveRounds = Number(b.dataset.r); render(); }));
+        return;
+      }
+      const psychic = state.players[m.pIdx % state.players.length];
+      if (state.screen === 'wavelength-psychic') {
+        renderHoldReveal(root, psychic, `ROUND ${m.round}/${m.maxRounds} • PSYCHIC`, `
+          <div class="text-xs font-bold text-cyan">${esc(m.spec[0])} ↔ ${esc(m.spec[1])}</div>
+          <div class="font-arcade text-4xl font-bold text-amber">${m.target}%</div>
+          <div class="h-3 w-full overflow-hidden rounded-full bg-canvas"><div class="h-full bg-amber" style="width:10%;margin-left:${Math.max(0,m.target-5)}%"></div></div>
+          <p class="text-[11px] text-muted">Think of 1 clue for this exact spot!</p>
+        `, () => go('wavelength-guess', 'wavelength'), '#00D4FF', 'GIVE CLUE TO GROUP');
+        return;
+      }
+      if (state.screen === 'wavelength-guess') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="space-y-4">
+              <div class="text-xs font-bold text-muted">PSYCHIC: <strong style="color:${pColor(psychic)}">${esc(psychic)}</strong></div>
+              <div class="rounded-3xl border-2 border-cyan bg-card p-5 space-y-4">
+                <div class="flex justify-between font-arcade text-sm font-bold text-cyan"><span>${esc(m.spec[0])}</span><span>${esc(m.spec[1])}</span></div>
+                <div id="wv-val" class="font-arcade text-5xl font-bold text-ink">${m.guess}%</div>
+                <input id="wv-rng" type="range" min="0" max="100" value="${m.guess}" class="wave-range" />
+                <div class="flex justify-center gap-3">
+                  <button id="wv-m" class="btn-3d btn-slate px-4 py-2 text-xs">−1°</button>
+                  <button id="wv-p" class="btn-3d btn-slate px-4 py-2 text-xs">+1°</button>
+                </div>
+              </div>
+            </div>
+            <button id="wv-lock" class="btn-3d btn-cyan w-full py-4 text-base">LOCK IN GUESS</button>
+          </div>
+        `;
+        const rng = root.querySelector('#wv-rng'), val = root.querySelector('#wv-val');
+        const upd = v => { m.guess = Math.max(0, Math.min(100, v)); rng.value = m.guess; val.textContent = `${m.guess}%`; };
+        rng.addEventListener('input', e => upd(Number(e.target.value)));
+        root.querySelector('#wv-m').addEventListener('click', () => { sfx.tap(); upd(m.guess - 1); });
+        root.querySelector('#wv-p').addEventListener('click', () => { sfx.tap(); upd(m.guess + 1); });
+        root.querySelector('#wv-lock').addEventListener('click', () => {
+          const diff = Math.abs(m.target - m.guess);
+          m.lastPts = diff <= 4 ? 4 : diff <= 10 ? 3 : diff <= 17 ? 2 : 0;
+          m.scores[psychic] += m.lastPts;
+          sfx.reveal();
+          go('wavelength-result', 'wavelength');
+        });
+        return;
+      }
+      if (state.screen === 'wavelength-result') {
+        const isLast = m.round >= m.maxRounds;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="rounded-3xl border-2 border-amber bg-card p-6 space-y-2">
+              <div class="font-arcade text-4xl font-bold text-amber">+${m.lastPts} PTS!</div>
+              <p class="text-xs text-muted">Target was <strong class="text-ink">${m.target}%</strong> • Group guessed <strong class="text-cyan">${m.guess}%</strong></p>
+            </div>
+            <button id="wv-nxt" class="btn-3d btn-cyan w-full py-4 text-base">${isLast ? 'FINAL SCORES' : 'NEXT ROUND'}</button>
+          </div>
+        `;
+        root.querySelector('#wv-nxt').addEventListener('click', () => {
+          if (isLast) {
+            const max = Math.max(0, ...Object.values(m.scores));
+            recordGameEnd(Object.entries(m.scores).filter(([,v]) => v === max && max > 0).map(([k]) => k));
+            go('wavelength-over', 'wavelength');
+          } else {
+            m.round++; m.pIdx++; m.spec = rand(WAVE_SPECS); m.target = Math.floor(15 + Math.random() * 70); m.guess = 50;
+            go('wavelength-psychic', 'wavelength');
+          }
+        });
+        return;
+      }
+      if (state.screen === 'wavelength-over') {
+        const rows = Object.entries(m.scores).sort((a,b) => b[1]-a[1]).map(([n,s]) => `<div class="flex justify-between text-xs font-bold"><span>${esc(n)}</span><span class="text-cyan">${s} pts</span></div>`).join('');
+        renderGameOver(root, 'WAVELENGTH COMPLETE!', 'Psychic standings', `<div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-1.5">${rows}</div>`, 'wavelength', startWave, '#00D4FF');
+      }
+    }
+
+    // =========================================================================
+    // 14. GAME 6: WORD BOMB
+    // =========================================================================
+    function startBomb() {
+      state.match = {
+        roster: state.players.map(name => ({ name, strikes: 0, alive: true })),
+        holder: 0, cat: '', letter: '', winner: null
+      };
+      nextBombRound();
+    }
+
+    function nextBombRound() {
+      const m = state.match;
+      m.cat = rand(BOMB_CATS);
+      m.letter = state.cfg.bombLetter ? rand('ABCDEFGHIJKLMNOPRSTW'.split('')) : '';
+      let fuse = 8000 + Math.random() * 14000;
+      const total = fuse;
+      let acc = 0;
+      go('bomb-play', 'bomb');
+      activeTimers.setInterval(() => {
+        fuse -= 100; acc += 100;
+        const ratio = fuse / total;
+        const step = ratio < 0.25 ? 250 : ratio < 0.5 ? 500 : 1000;
+        if (acc >= step) { acc = 0; sfx.tick(ratio < 0.25); }
+        if (fuse <= 0) {
+          activeTimers.clearAll();
+          sfx.boom();
+          const loser = m.roster[m.holder];
+          loser.strikes++;
+          if (state.cfg.bombMode === 'sudden' || loser.strikes >= 3) loser.alive = false;
+          m.lastLoser = loser;
+          const alive = m.roster.filter(x => x.alive);
+          if (alive.length <= 1) {
+            m.winner = alive[0] || loser;
+            recordGameEnd([m.winner.name]);
+            go('bomb-over', 'bomb');
+          } else go('bomb-boom', 'bomb');
+        }
+      }, 100);
+    }
+
+    function renderBomb(root) {
+      const m = state.match;
+      if (state.screen === 'bomb-lobby') {
+        renderLobby(root, 'bomb', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">MODE</span>
+            <div class="flex gap-1.5">
+              ${[['strikes','3-Strike'],['sudden','Sudden Death']].map(([k,l]) => `<button data-bm="${k}" class="bm-b rounded-lg px-2.5 py-1 ${state.cfg.bombMode===k?'bg-amber text-canvas':'bg-canvas text-muted'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">STARTING LETTER</span>
+            <button id="bm-let" class="rounded-lg px-3 py-1 ${state.cfg.bombLetter?'bg-amber text-canvas':'bg-canvas text-muted'}">${state.cfg.bombLetter?'ON':'OFF'}</button>
+          </div>
+        `, startBomb, 2);
+        root.querySelectorAll('.bm-b').forEach(b => b.addEventListener('click', () => { state.cfg.bombMode = b.dataset.bm; render(); }));
+        const bl = root.querySelector('#bm-let');
+        if (bl) bl.addEventListener('click', () => { state.cfg.bombLetter = !state.cfg.bombLetter; render(); });
+        return;
+      }
+      if (state.screen === 'bomb-play') {
+        const cur = m.roster[m.holder];
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center no-select">
+            <div class="rounded-3xl border-2 border-amber bg-card p-5 space-y-2">
+              <div class="text-[10px] font-bold uppercase text-amber">CATEGORY</div>
+              <div class="font-arcade text-2xl font-bold text-ink">${esc(m.cat)}</div>
+              ${m.letter ? `<div class="inline-block rounded-full bg-coral/20 px-3 py-1 font-arcade text-sm text-coral">STARTS WITH "${m.letter}"</div>` : ''}
+            </div>
+            <div class="bomb-pulse mx-auto flex h-36 w-36 flex-col items-center justify-center rounded-full border-4 border-amber bg-card shadow-lg">
+              <div class="text-4xl">💣</div>
+              <div class="font-arcade text-sm font-bold mt-1" style="color:${pColor(cur.name)}">${esc(cur.name)}</div>
+            </div>
+            <button id="bm-pass" type="button" class="btn-3d btn-amber w-full py-5 text-xl">PASS BOMB →</button>
+          </div>
+        `;
+        root.querySelector('#bm-pass').addEventListener('click', () => {
+          sfx.tap();
+          do { m.holder = (m.holder + 1) % m.roster.length; } while (!m.roster[m.holder].alive);
+          render();
+        });
+        return;
+      }
+      if (state.screen === 'bomb-boom') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="rounded-3xl border-2 border-coral bg-card p-6 space-y-2">
+              <div class="text-5xl">💥</div>
+              <h2 class="font-arcade text-3xl font-bold text-coral">BOOM!</h2>
+              <p class="text-sm font-bold text-ink">${esc(m.lastLoser.name)} took a strike! (${m.lastLoser.strikes}/3)</p>
+            </div>
+            <button id="bm-nxt" class="btn-3d btn-amber w-full py-4 text-base">NEXT FUSE</button>
+          </div>
+        `;
+        root.querySelector('#bm-nxt').addEventListener('click', () => {
+          do { m.holder = (m.holder + 1) % m.roster.length; } while (!m.roster[m.holder].alive);
+          nextBombRound();
+        });
+        return;
+      }
+      if (state.screen === 'bomb-over') {
+        renderGameOver(root, 'SURVIVOR WINS!', `${m.winner.name} outlasted the bomb`, `<div class="flex justify-center">${playerChip(m.winner.name, ' 🏆')}</div>`, 'bomb', startBomb, '#FBBF24');
+      }
+    }
+
+    // =========================================================================
+    // 15. GAME 7: FAKE ARTIST (HTML5 CANVAS)
+    // =========================================================================
+    function startFakeArt() {
+      const grp = rand(FAKE_ART_DECK);
+      const word = rand(grp.words);
+      const fakeIdx = Math.floor(Math.random() * state.players.length);
+      state.match = {
+        cat: grp.cat, word, grpWords: grp.words,
+        roster: state.players.map((name, i) => ({ id: i, name, isFake: i === fakeIdx, color: pColor(name) })),
+        idx: 0, turn: 0, totalTurns: state.players.length * 2, strokes: [], winner: null
+      };
+      go('fakeart-reveal', 'fakeart');
+    }
+
+    function renderFakeArt(root) {
+      const m = state.match;
+      if (state.screen === 'fakeart-lobby') return renderLobby(root, 'fakeart', '', startFakeArt, 3);
+      if (state.screen === 'fakeart-reveal') {
+        const p = m.roster[m.idx];
+        const sec = p.isFake
+          ? `<span class="rounded-full bg-coral/20 px-3 py-1 text-xs font-bold text-coral">FAKE ARTIST</span><div class="font-arcade text-2xl text-ink">Category: ${esc(m.cat)}</div><p class="text-xs text-muted">Blend in with your strokes!</p>`
+          : `<span class="rounded-full bg-emerald/20 px-3 py-1 text-xs font-bold text-emerald">${esc(m.cat)}</span><div class="font-arcade text-3xl text-ink">${esc(m.word)}</div>`;
+        return renderHoldReveal(root, p.name, `ARTIST ${m.idx + 1}/${m.roster.length}`, sec, () => {
+          m.idx++; go(m.idx >= m.roster.length ? 'fakeart-draw' : 'fakeart-reveal', 'fakeart');
+        }, '#EC4899', m.idx + 1 >= m.roster.length ? 'OPEN CANVAS' : 'NEXT ARTIST');
+      }
+      if (state.screen === 'fakeart-draw') {
+        const p = m.roster[m.turn % m.roster.length];
+        const round = Math.floor(m.turn / m.roster.length) + 1;
+        let drewThisTurn = false;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col gap-3 no-select">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">${pawnSvg(p.color, 22)}<span class="font-arcade text-base font-bold" style="color:${p.color}">${esc(p.name)}</span></div>
+              <span class="rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-muted">ROUND ${round}/2</span>
+            </div>
+            <div class="relative w-full overflow-hidden rounded-3xl border-2 border-rim bg-[#070A12]" style="height:310px;">
+              <canvas id="fa-cvs" class="h-full w-full" style="touch-action:none;"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="fa-undo" type="button" class="btn-3d btn-slate py-3.5 text-xs">UNDO STROKE</button>
+              <button id="fa-done" type="button" disabled class="btn-3d btn-slate py-3.5 text-xs opacity-40">${m.turn + 1 >= m.totalTurns ? 'VOTE NOW' : 'NEXT ARTIST'}</button>
+            </div>
+          </div>
+        `;
+        const cvs = root.querySelector('#fa-cvs');
+        const ctx = cvs.getContext('2d');
+        const doneBtn = root.querySelector('#fa-done');
+        const resize = () => {
+          const r = cvs.getBoundingClientRect();
+          cvs.width = r.width; cvs.height = r.height;
+          redraw();
+        };
+        const redraw = () => {
+          ctx.clearRect(0, 0, cvs.width, cvs.height);
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 5;
+          m.strokes.forEach(s => {
+            if (s.pts.length < 2) return;
+            ctx.strokeStyle = s.color;
+            ctx.beginPath();
+            ctx.moveTo(s.pts[0].x * cvs.width, s.pts[0].y * cvs.height);
+            for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x * cvs.width, s.pts[i].y * cvs.height);
+            ctx.stroke();
+          });
+        };
+        resize();
+        let drawing = false, curStroke = null;
+        const pt = e => { const r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+        cvs.addEventListener('pointerdown', e => {
+          if (drewThisTurn) return;
+          e.preventDefault(); cvs.setPointerCapture(e.pointerId);
+          drawing = true; curStroke = { color: p.color, pts: [pt(e)] }; m.strokes.push(curStroke);
+        });
+        cvs.addEventListener('pointermove', e => { if (!drawing) return; curStroke.pts.push(pt(e)); redraw(); });
+        const end = () => {
+          if (!drawing) return;
+          drawing = false; drewThisTurn = true;
+          doneBtn.disabled = false; doneBtn.classList.remove('opacity-40','btn-slate'); doneBtn.classList.add('btn-coral');
+        };
+        cvs.addEventListener('pointerup', end); cvs.addEventListener('pointercancel', end);
+        root.querySelector('#fa-undo').addEventListener('click', () => {
+          if (!drewThisTurn) return;
+          m.strokes.pop(); drewThisTurn = false; redraw();
+          doneBtn.disabled = true; doneBtn.classList.add('opacity-40','btn-slate'); doneBtn.classList.remove('btn-coral');
+        });
+        doneBtn.addEventListener('click', () => {
+          if (!drewThisTurn) return;
+          sfx.tap(); m.turn++;
+          go(m.turn >= m.totalTurns ? 'fakeart-vote' : 'fakeart-draw', 'fakeart');
+        });
+        return;
+      }
+      if (state.screen === 'fakeart-vote') {
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <h2 class="font-arcade text-center text-2xl font-bold text-pink-400">WHO IS THE FAKE ARTIST?</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${m.roster.map(p => `<button data-id="${p.id}" class="fav-b flex items-center gap-2 rounded-2xl border-2 border-rim bg-card p-3.5 font-bold">${pawnSvg(p.color, 22)}<span class="truncate text-sm">${esc(p.name)}</span></button>`).join('')}
+            </div>
+            <button id="fav-ok" disabled class="btn-3d btn-slate w-full py-4 text-base opacity-40">ACCUSE</button>
+          </div>
+        `;
+        const ok = root.querySelector('#fav-ok');
+        root.querySelectorAll('.fav-b').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = m.roster.find(x => x.id === Number(b.dataset.id));
+          root.querySelectorAll('.fav-b').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#EC4899'; ok.disabled = false; ok.classList.remove('opacity-40','btn-slate'); ok.classList.add('btn-coral');
+        }));
+        ok.addEventListener('click', () => {
+          if (!sel) return;
+          if (sel.isFake) go('fakeart-guess', 'fakeart');
+          else { m.winner = 'fake'; recordGameEnd(m.roster.filter(x => x.isFake).map(x => x.name)); go('fakeart-over', 'fakeart'); }
+        });
+        return;
+      }
+      if (state.screen === 'fakeart-guess') {
+        root.innerHTML = `
+          <div class="screen-enter space-y-4 text-center">
+            <h2 class="font-arcade text-2xl font-bold text-amber">FAKE ARTIST CAUGHT!</h2>
+            <p class="text-xs text-muted">Guess the secret word to steal the win:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${shuffle(m.grpWords).map(w => `<button data-w="${esc(w)}" class="fag-b btn-3d btn-slate py-3.5 text-xs">${esc(w)}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        root.querySelectorAll('.fag-b').forEach(b => b.addEventListener('click', () => {
+          m.winner = b.dataset.w === m.word ? 'fake' : 'artists';
+          recordGameEnd(m.roster.filter(x => m.winner === 'artists' ? !x.isFake : x.isFake).map(x => x.name));
+          go('fakeart-over', 'fakeart');
+        }));
+        return;
+      }
+      if (state.screen === 'fakeart-over') {
+        const fake = m.roster.find(x => x.isFake);
+        renderGameOver(root, m.winner === 'artists' ? 'ARTISTS WIN!' : 'FAKE ARTIST WINS!', `Word was "${m.word}"`, `<div class="flex justify-center">${playerChip(fake.name, ' (FAKE)')}</div>`, 'fakeart', startFakeArt, m.winner === 'artists' ? '#10B981' : '#EC4899');
+      }
+    }
+
+    // =========================================================================
+    // 16. GAME 8: 5 SECOND RULE
+    // =========================================================================
+    function startFiveSec() {
+      const scores = {}; state.players.forEach(p => scores[p] = 0);
+      state.match = { scores, idx: 0, prompt: rand(FIVE_SEC_PROMPTS), phase: 'ready', winner: null };
+      go('fivesec-play', 'fivesec');
+    }
+
+    function renderFiveSec(root) {
+      const m = state.match;
+      if (state.screen === 'fivesec-lobby') {
+        renderLobby(root, 'fivesec', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">TARGET SCORE</span>
+            <div class="flex gap-1.5">${[3,5,7].map(t => `<button data-t="${t}" class="fs-t rounded-lg px-3 py-1 ${state.cfg.fivesecTarget===t?'bg-amber text-canvas':'bg-canvas text-muted'}">${t}</button>`).join('')}</div>
+          </div>
+        `, startFiveSec, 2);
+        root.querySelectorAll('.fs-t').forEach(b => b.addEventListener('click', () => { state.cfg.fivesecTarget = Number(b.dataset.t); render(); }));
+        return;
+      }
+      if (state.screen === 'fivesec-play') {
+        const p = state.players[m.idx % state.players.length];
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="flex flex-wrap justify-center gap-1.5">${state.players.map(n => playerChip(n, `: ${m.scores[n]}`)).join('')}</div>
+            <div class="rounded-3xl border-2 border-amber bg-card p-6 space-y-4">
+              <div class="font-arcade text-sm font-bold" style="color:${pColor(p)}">${esc(p)}'S TURN</div>
+              <div class="font-arcade text-2xl font-bold text-ink">${esc(m.prompt)}</div>
+              <div id="fs-clk" class="font-arcade text-5xl font-bold text-amber">5.00s</div>
+            </div>
+            ${m.phase === 'ready' ? `<button id="fs-go" class="btn-3d btn-amber w-full py-4 text-lg">START 5 SECONDS!</button>`
+              : m.phase === 'running' ? `<button disabled class="btn-3d btn-slate w-full py-4 text-base opacity-60">SHOUT 3 ANSWERS!</button>`
+              : `<div class="grid grid-cols-2 gap-3"><button id="fs-fail" class="btn-3d btn-coral py-4 text-sm">FAILED (0)</button><button id="fs-pass" class="btn-3d btn-emerald py-4 text-sm">NAILED IT (+1)</button></div>`}
+          </div>
+        `;
+        const goBtn = root.querySelector('#fs-go');
+        if (goBtn) goBtn.addEventListener('click', () => {
+          m.phase = 'running'; syncBgmDuck(); render();
+          const t0 = performance.now(); let lastSec = 5;
+          activeTimers.setInterval(() => {
+            const left = Math.max(0, 5000 - (performance.now() - t0));
+            const sec = Math.ceil(left / 1000);
+            if (sec < lastSec && sec > 0) { lastSec = sec; sfx.tick(sec <= 2); }
+            const el = document.getElementById('fs-clk');
+            if (el) el.textContent = `${(left / 1000).toFixed(2)}s`;
+            if (left <= 0) { activeTimers.clearAll(); sfx.buzz(); m.phase = 'judge'; syncBgmDuck(); render(); }
+          }, 50);
+        });
+        const next = won => {
+          if (won) m.scores[p]++;
+          if (m.scores[p] >= state.cfg.fivesecTarget) { m.winner = p; recordGameEnd([p]); go('fivesec-over', 'fivesec'); }
+          else { m.idx++; m.prompt = rand(FIVE_SEC_PROMPTS); m.phase = 'ready'; syncBgmDuck(); render(); }
+        };
+        const passB = root.querySelector('#fs-pass'), failB = root.querySelector('#fs-fail');
+        if (passB) passB.addEventListener('click', () => { sfx.reveal(); next(true); });
+        if (failB) failB.addEventListener('click', () => { sfx.tap(); next(false); });
+        return;
+      }
+      if (state.screen === 'fivesec-over') {
+        renderGameOver(root, `${m.winner.toUpperCase()} WINS!`, `Reached ${state.cfg.fivesecTarget} points`, `<div class="flex justify-center">${playerChip(m.winner, ' 🏆')}</div>`, 'fivesec', startFiveSec, '#FACC15');
+      }
+    }
+
+    // =========================================================================
+    // 17. GAME 9: TABOO BLITZ
+    // =========================================================================
+    function startTaboo() {
+      const shuf = shuffle(state.players);
+      const mid = Math.ceil(shuf.length / 2);
+      state.match = {
+        teams: [shuf.slice(0, mid), shuf.slice(mid)],
+        scores: [0, 0], activeTeam: 0, round: 1, maxTurns: state.cfg.tabooRounds * 2,
+        deck: shuffle(TABOO_DECK), cardIdx: 0, time: 60, delta: 0
+      };
+      go('taboo-ready', 'taboo');
+    }
+
+    function renderTaboo(root) {
+      const m = state.match;
+      if (state.screen === 'taboo-lobby') {
+        renderLobby(root, 'taboo', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">ROUNDS PER TEAM</span>
+            <div class="flex gap-1.5">${[1,2,3].map(r => `<button data-r="${r}" class="tb-r rounded-lg px-3 py-1 ${state.cfg.tabooRounds===r?'bg-cyan text-canvas':'bg-canvas text-muted'}">${r}</button>`).join('')}</div>
+          </div>
+        `, startTaboo, 4);
+        root.querySelectorAll('.tb-r').forEach(b => b.addEventListener('click', () => { state.cfg.tabooRounds = Number(b.dataset.r); render(); }));
+        return;
+      }
+      if (state.screen === 'taboo-ready') {
+        const tName = m.activeTeam === 0 ? 'CORAL SQUAD' : 'CYAN SQUAD';
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl border-2 border-coral/50 bg-card p-3"><div class="text-[10px] font-bold text-coral">CORAL</div><div class="font-arcade text-3xl">${m.scores[0]}</div></div>
+              <div class="rounded-2xl border-2 border-cyan/50 bg-card p-3"><div class="text-[10px] font-bold text-cyan">CYAN</div><div class="font-arcade text-3xl">${m.scores[1]}</div></div>
+            </div>
+            <div class="rounded-3xl border-2 border-rim bg-card p-6 space-y-2">
+              <h2 class="font-arcade text-2xl font-bold ${m.activeTeam===0?'text-coral':'text-cyan'}">${tName}'S TURN</h2>
+              <div class="flex flex-wrap justify-center gap-1.5">${m.teams[m.activeTeam].map(n => playerChip(n)).join('')}</div>
+            </div>
+            <button id="tb-go" class="btn-3d ${m.activeTeam===0?'btn-coral':'btn-cyan'} w-full py-4 text-base">START 60s BLITZ</button>
+          </div>
+        `;
+        root.querySelector('#tb-go').addEventListener('click', () => {
+          m.time = 60; m.delta = 0; go('taboo-play', 'taboo');
+          activeTimers.setInterval(() => {
+            m.time--;
+            const el = document.getElementById('tb-clk'); if (el) el.textContent = `${m.time}s`;
+            if (m.time <= 5 && m.time > 0) sfx.tick(true);
+            if (m.time <= 0) {
+              activeTimers.clearAll(); sfx.buzz();
+              m.scores[m.activeTeam] += m.delta;
+              if (m.round >= m.maxTurns) {
+                const winTeam = m.scores[0] > m.scores[1] ? m.teams[0] : m.scores[1] > m.scores[0] ? m.teams[1] : [];
+                recordGameEnd(winTeam); go('taboo-over', 'taboo');
+              } else { m.round++; m.activeTeam = 1 - m.activeTeam; go('taboo-ready', 'taboo'); }
+            }
+          }, 1000);
+        });
+        return;
+      }
+      if (state.screen === 'taboo-play') {
+        const [word, forb] = m.deck[m.cardIdx % m.deck.length];
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center no-select">
+            <div class="flex items-center justify-between">
+              <span class="font-arcade text-sm ${m.activeTeam===0?'text-coral':'text-cyan'}">ROUND: ${m.delta >= 0 ? '+' : ''}${m.delta}</span>
+              <span id="tb-clk" class="font-arcade rounded-full border border-rim bg-card px-4 py-1 text-lg">${m.time}s</span>
+            </div>
+            <div class="rounded-3xl border-2 border-cyan bg-card p-5 space-y-3">
+              <div class="font-arcade text-3xl font-bold text-ink">${esc(word)}</div>
+              <div class="space-y-1.5 border-t border-rim pt-3">
+                ${forb.map(f => `<div class="rounded-xl bg-canvas py-2 text-sm font-bold text-coral">${esc(f)}</div>`).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="tb-bz" class="btn-3d btn-coral py-4 text-xs">BUZZ (-1)</button>
+              <button id="tb-sk" class="btn-3d btn-slate py-4 text-xs">SKIP (0)</button>
+              <button id="tb-ok" class="btn-3d btn-emerald py-4 text-xs">GOT IT (+1)</button>
+            </div>
+          </div>
+        `;
+        const step = d => { m.delta += d; m.cardIdx++; if (d > 0) sfx.reveal(); else if (d < 0) sfx.buzz(); else sfx.tap(); render(); };
+        root.querySelector('#tb-ok').addEventListener('click', () => step(1));
+        root.querySelector('#tb-bz').addEventListener('click', () => step(-1));
+        root.querySelector('#tb-sk').addEventListener('click', () => step(0));
+        return;
+      }
+      if (state.screen === 'taboo-over') {
+        const res = m.scores[0] > m.scores[1] ? 'CORAL SQUAD WINS!' : m.scores[1] > m.scores[0] ? 'CYAN SQUAD WINS!' : 'IT\'S A TIE!';
+        renderGameOver(root, res, `Coral ${m.scores[0]} — ${m.scores[1]} Cyan`, '', 'taboo', startTaboo, '#38BDF8');
+      }
+    }
+
+    // =========================================================================
+    // 18. GAME 10: PARANOIA
+    // =========================================================================
+    function startParanoia() {
+      state.match = { idx: 0, q: rand(PARANOIA_DECKS[state.cfg.paranoiaDeck]), picked: null, coin: null, flipping: false };
+      go('paranoia-read', 'paranoia');
+    }
+
+    function renderParanoia(root) {
+      const m = state.match;
+      if (state.screen === 'paranoia-lobby') {
+        renderLobby(root, 'paranoia', `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-muted">DECK</span>
+            <div class="flex gap-1.5">${Object.keys(PARANOIA_DECKS).map(d => `<button data-d="${d}" class="pr-d rounded-lg px-2.5 py-1 ${state.cfg.paranoiaDeck===d?'bg-violet text-white':'bg-canvas text-muted'}">${d}</button>`).join('')}</div>
+          </div>
+        `, startParanoia, 3);
+        root.querySelectorAll('.pr-d').forEach(b => b.addEventListener('click', () => { state.cfg.paranoiaDeck = b.dataset.d; render(); }));
+        return;
+      }
+      const asker = state.players[m.idx % state.players.length];
+      if (state.screen === 'paranoia-read') {
+        return renderHoldReveal(root, asker, `${state.cfg.paranoiaDeck.toUpperCase()} DECK`, `
+          <div class="font-arcade text-xl font-bold text-ink">${esc(m.q)}</div>
+          <p class="text-xs text-muted">Pick a player and say their name out loud!</p>
+        `, () => go('paranoia-flip', 'paranoia'), '#A855F7', 'I PICKED SOMEONE → FLIP COIN');
+      }
+      if (state.screen === 'paranoia-flip') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="space-y-4">
+              <h2 class="font-arcade text-2xl font-bold text-violet">FATE OF THE COIN</h2>
+              <div class="mx-auto flex h-36 w-36 items-center justify-center rounded-full border-4 border-amber bg-card font-arcade text-2xl font-bold text-amber shadow-xl ${m.flipping ? 'coin-spin' : ''}">
+                ${m.flipping ? '🪙' : m.coin || 'TAP FLIP'}
+              </div>
+              ${m.coin && !m.flipping ? `
+                <div class="rounded-3xl border-2 ${m.coin==='HEADS'?'border-coral':'border-emerald'} bg-card p-5 space-y-2">
+                  <div class="font-arcade text-2xl font-bold ${m.coin==='HEADS'?'text-coral':'text-emerald'}">${m.coin==='HEADS'?'HEADS = EXPOSED!':'TAILS = SAFE!'}</div>
+                  <p class="text-sm font-bold text-ink">${m.coin==='HEADS' ? esc(m.q) : 'The question stays secret forever!'}</p>
+                </div>
+              ` : ''}
+            </div>
+            ${!m.coin ? `<button id="pr-flp" class="btn-3d btn-violet w-full py-4 text-base">FLIP 3D COIN</button>`
+              : `<button id="pr-nxt" class="btn-3d btn-cyan w-full py-4 text-base">NEXT PLAYER</button>`}
+          </div>
+        `;
+        const flp = root.querySelector('#pr-flp');
+        if (flp) flp.addEventListener('click', () => {
+          m.coin = Math.random() < 0.5 ? 'HEADS' : 'TAILS'; m.flipping = true; sfx.tap(); render();
+          activeTimers.setTimeout(() => { m.flipping = false; if (m.coin === 'HEADS') sfx.buzz(); else sfx.reveal(); render(); }, 1100);
+        });
+        const nxt = root.querySelector('#pr-nxt');
+        if (nxt) nxt.addEventListener('click', () => {
+          m.idx++; m.q = rand(PARANOIA_DECKS[state.cfg.paranoiaDeck]); m.coin = null;
+          go('paranoia-read', 'paranoia');
+        });
+      }
+    }
+
+    // =========================================================================
+    // 19. GAME 11: 2 TRUTHS 1 LIE
+    // =========================================================================
+    function startTwoTruths() {
+      const scores = {}; state.players.forEach(p => scores[p] = 0);
+      state.match = { scores, hotIdx: 0, cards: [], voterIdx: 0, votes: {} };
+      go('twotruths-input', 'twotruths');
+    }
+
+    function renderTwoTruths(root) {
+      const m = state.match;
+      if (state.screen === 'twotruths-lobby') return renderLobby(root, 'twotruths', '', startTwoTruths, 3);
+      const hot = state.players[m.hotIdx % state.players.length];
+      if (state.screen === 'twotruths-input') {
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-arcade text-lg font-bold" style="color:${pColor(hot)}">${esc(hot)} (HOT SEAT)</span>
+                <button id="tt-idea" type="button" class="rounded-lg bg-card px-2.5 py-1 text-[11px] font-bold text-amber">💡 IDEA</button>
+              </div>
+              <input id="tt-t1" placeholder="Truth #1" class="w-full rounded-2xl border-2 border-emerald/50 bg-card px-4 py-3 text-sm font-bold text-ink outline-none" />
+              <input id="tt-t2" placeholder="Truth #2" class="w-full rounded-2xl border-2 border-emerald/50 bg-card px-4 py-3 text-sm font-bold text-ink outline-none" />
+              <input id="tt-l1" placeholder="The LIE" class="w-full rounded-2xl border-2 border-coral/50 bg-card px-4 py-3 text-sm font-bold text-ink outline-none" />
+            </div>
+            <button id="tt-go" class="btn-3d btn-emerald w-full py-4 text-base">SHUFFLE &amp; VOTE</button>
+          </div>
+        `;
+        root.querySelector('#tt-idea').addEventListener('click', () => showToast(`Idea: ${rand(TWO_TRUTHS_IDEAS)}`));
+        root.querySelector('#tt-go').addEventListener('click', () => {
+          const t1 = root.querySelector('#tt-t1').value.trim(), t2 = root.querySelector('#tt-t2').value.trim(), l1 = root.querySelector('#tt-l1').value.trim();
+          if (!t1 || !t2 || !l1) return showToast('Fill in all 3 statements!');
+          m.cards = shuffle([{ txt: t1, lie: false }, { txt: t2, lie: false }, { txt: l1, lie: true }]);
+          m.voters = state.players.filter(p => p !== hot);
+          m.voterIdx = 0; m.votes = {};
+          go('twotruths-vote', 'twotruths');
+        });
+        return;
+      }
+      if (state.screen === 'twotruths-vote') {
+        const v = m.voters[m.voterIdx];
+        root.innerHTML = `
+          <div class="screen-enter space-y-4">
+            <div class="text-center">
+              <div class="text-xs text-muted">WHICH ONE IS ${esc(hot).toUpperCase()}'S LIE?</div>
+              <div class="font-arcade text-xl font-bold mt-1" style="color:${pColor(v)}">${esc(v)}'S VOTE</div>
+            </div>
+            <div class="space-y-2.5">
+              ${m.cards.map((c, i) => `<button data-i="${i}" class="tt-v w-full rounded-2xl border-2 border-rim bg-card p-4 text-left font-bold"><span class="font-arcade text-cyan mr-2">${['A','B','C'][i]}.</span>${esc(c.txt)}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        root.querySelectorAll('.tt-v').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); m.votes[v] = Number(b.dataset.i); m.voterIdx++;
+          if (m.voterIdx >= m.voters.length) {
+            const lieIdx = m.cards.findIndex(c => c.lie);
+            m.voters.forEach(p => { if (m.votes[p] === lieIdx) m.scores[p]++; else m.scores[hot]++; });
+            go('twotruths-reveal', 'twotruths');
+          } else render();
+        }));
+        return;
+      }
+      if (state.screen === 'twotruths-reveal') {
+        const lie = m.cards.find(c => c.lie);
+        const isLast = m.hotIdx + 1 >= state.players.length;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4 text-center">
+            <div class="rounded-3xl border-2 border-coral bg-card p-6 space-y-2">
+              <div class="text-xs font-bold uppercase text-coral">THE LIE WAS</div>
+              <div class="font-arcade text-2xl font-bold text-ink">"${esc(lie.txt)}"</div>
+            </div>
+            <button id="tt-nxt" class="btn-3d btn-emerald w-full py-4 text-base">${isLast ? 'FINAL SCORES' : 'NEXT HOT SEAT'}</button>
+          </div>
+        `;
+        root.querySelector('#tt-nxt').addEventListener('click', () => {
+          if (isLast) {
+            const max = Math.max(0, ...Object.values(m.scores));
+            recordGameEnd(Object.entries(m.scores).filter(([,s]) => s === max && max > 0).map(([k]) => k));
+            go('twotruths-over', 'twotruths');
+          } else { m.hotIdx++; go('twotruths-input', 'twotruths'); }
+        });
+        return;
+      }
+      if (state.screen === 'twotruths-over') {
+        const rows = Object.entries(m.scores).sort((a,b) => b[1]-a[1]).map(([n,s]) => `<div class="flex justify-between text-xs font-bold"><span>${esc(n)}</span><span class="text-emerald">${s} pts</span></div>`).join('');
+        renderGameOver(root, 'GAME OVER!', 'Final Detective & Bluffer Standings', `<div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-1.5">${rows}</div>`, 'twotruths', startTwoTruths, '#14B8A6');
+      }
+    }
+
+    // =========================================================================
+    // 20. GAME 12: ALIBI CRACK
+    // =========================================================================
+    function startAlibi() {
+      const shuf = shuffle(state.players);
+      const det = shuf[0];
+      const suspects = shuf.slice(1);
+      const culp = rand(suspects);
+      state.match = {
+        c: rand(ALIBI_CASES), det, suspects, culp, idx: 0, grillIdx: 0, winner: null
+      };
+      go('alibi-reveal', 'alibi');
+    }
+
+    function renderAlibi(root) {
+      const m = state.match;
+      if (state.screen === 'alibi-lobby') return renderLobby(root, 'alibi', '', startAlibi, 3);
+      if (state.screen === 'alibi-reveal') {
+        const p = m.suspects[m.idx];
+        const isCulp = p === m.culp;
+        const sec = isCulp
+          ? `<span class="rounded-full bg-coral/20 px-3 py-1 text-xs font-bold text-coral">YOU ARE THE CULPRIT</span><div class="font-arcade text-xl text-ink">Location: ${esc(m.c.loc)}</div><p class="text-xs text-muted">Bluff the Time &amp; Activity!</p>`
+          : `<span class="rounded-full bg-emerald/20 px-3 py-1 text-xs font-bold text-emerald">INNOCENT ALIBI</span><div class="font-arcade text-xl text-ink">${esc(m.c.loc)}</div><div class="text-xs font-bold text-cyan">Time: ${esc(m.c.time)}</div><div class="text-xs font-bold text-amber">${esc(m.c.act)}</div>`;
+        return renderHoldReveal(root, p, `DETECTIVE: ${m.det} • SUSPECT ${m.idx + 1}/${m.suspects.length}`, sec, () => {
+          m.idx++; go(m.idx >= m.suspects.length ? 'alibi-grill' : 'alibi-reveal', 'alibi');
+        }, '#FB923C', m.idx + 1 >= m.suspects.length ? 'START INTERROGATION' : 'NEXT SUSPECT');
+      }
+      if (state.screen === 'alibi-grill') {
+        let sel = null;
+        root.innerHTML = `
+          <div class="screen-enter flex flex-1 flex-col justify-between gap-4">
+            <div class="space-y-3 text-center">
+              <div class="rounded-3xl border-2 border-amber bg-card p-4 space-y-1">
+                <div class="text-[10px] font-bold uppercase text-amber">CRIME CASE • DETECTIVE: ${esc(m.det)}</div>
+                <p class="font-arcade text-base text-ink">${esc(m.c.crime)}</p>
+              </div>
+              <button id="al-q" type="button" class="w-full rounded-2xl border-2 border-cyan/50 bg-card p-4 text-center">
+                <div class="text-[10px] font-bold uppercase text-cyan">TAP FOR NEXT GRILLING QUESTION</div>
+                <div class="font-arcade mt-1 text-base text-ink">"${esc(ALIBI_GRILLS[m.grillIdx % ALIBI_GRILLS.length])}"</div>
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                ${m.suspects.map(s => `<button data-s="${esc(s)}" class="al-s flex items-center gap-2 rounded-2xl border-2 border-rim bg-card p-3 font-bold">${pawnSvg(pColor(s), 20)}<span class="truncate text-xs">${esc(s)}</span></button>`).join('')}
+              </div>
+            </div>
+            <button id="al-arr" disabled class="btn-3d btn-slate w-full py-4 text-base opacity-40">ARREST SUSPECT</button>
+          </div>
+        `;
+        root.querySelector('#al-q').addEventListener('click', () => { sfx.tap(); m.grillIdx++; render(); });
+        const arr = root.querySelector('#al-arr');
+        root.querySelectorAll('.al-s').forEach(b => b.addEventListener('click', () => {
+          sfx.tap(); sel = b.dataset.s;
+          root.querySelectorAll('.al-s').forEach(x => x.style.borderColor = '#283152');
+          b.style.borderColor = '#FB923C'; arr.disabled = false; arr.classList.remove('opacity-40','btn-slate'); arr.classList.add('btn-amber');
+        }));
+        arr.addEventListener('click', () => {
+          if (!sel) return;
+          m.winner = sel === m.culp ? 'detective' : 'culprit';
+          recordGameEnd(m.winner === 'detective' ? [m.det, ...m.suspects.filter(s => s !== m.culp)] : [m.culp]);
+          go('alibi-over', 'alibi');
+        });
+        return;
+      }
+      if (state.screen === 'alibi-over') {
+        const detWon = m.winner === 'detective';
+        renderGameOver(root, detWon ? 'CASE CRACKED!' : 'CULPRIT ESCAPED!', `Culprit was ${m.culp}`, `
+          <div class="rounded-3xl border-2 border-rim bg-card p-4 space-y-1 text-xs">
+            <div class="font-arcade text-base text-ink">${esc(m.c.loc)}</div>
+            <div class="text-cyan font-bold">Time: ${esc(m.c.time)}</div>
+            <div class="text-amber font-bold">${esc(m.c.act)}</div>
+          </div>
+        `, 'alibi', startAlibi, detWon ? '#10B981' : '#FF4D6D');
+      }
+    }
+
+    // =========================================================================
+    // 21. MASTER ROUTER & SAFE BOOT
+    // =========================================================================
+    function render() {
+      try {
+        const root = document.getElementById('root');
+        const dock = document.getElementById('bottom-dock');
+        const backBtn = document.getElementById('btn-back');
+        const hTitle = document.getElementById('header-title');
+        const hSub = document.getElementById('header-sub');
+
+        if (state.screen === 'menu') {
+          dock.classList.remove('hidden');
+          backBtn.classList.add('hidden');
+          backBtn.classList.remove('flex');
+          hTitle.textContent = 'PARTY BOX';
+          hSub.textContent = '12-IN-1 ARCADE HUB';
+          renderMenu(root);
+        } else {
+          dock.classList.add('hidden');
+          backBtn.classList.remove('hidden');
+          backBtn.classList.add('flex');
+          const g = getGame(state.activeGame);
+          hTitle.textContent = g ? g.name : 'PARTY BOX';
+          hSub.textContent = g ? g.players : '';
+          const map = {
+            impostor: renderImpostor, spy: renderSpy, oddq: renderOddQ, mafia: renderMafia,
+            wavelength: renderWave, bomb: renderBomb, fakeart: renderFakeArt, fivesec: renderFiveSec,
+            taboo: renderTaboo, paranoia: renderParanoia, twotruths: renderTwoTruths, alibi: renderAlibi
+          };
+          (map[state.activeGame] || renderMenu)(root);
+        }
+      } catch (err) {
+        console.error('Render error:', err);
+        document.getElementById('error-banner').classList.remove('hidden');
+      }
+    }
+
+    function handleBack() {
+      if (state.screen === 'menu') return;
+      sfx.tap();
+      if (state.screen.endsWith('-lobby') || state.screen.endsWith('-over')) go('menu');
+      else openQuitModal();
+    }
+
+    function boot() {
+      updateDock();
+      updateMusicBtn();
+      document.getElementById('btn-back').addEventListener('click', handleBack);
+      document.getElementById('btn-brand').addEventListener('click', handleBack);
+      document.getElementById('btn-music').addEventListener('click', () => {
+        state.musicOn = !state.musicOn;
+        safeSave(STORAGE_KEYS.music, state.musicOn);
+        updateMusicBtn();
+        if (state.musicOn) {
+          bgm.start();
+          syncBgmDuck();
+          showToast('Music ON');
+        } else {
+          bgm.stop();
+          showToast('Music OFF');
+        }
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.muted = !state.muted;
+        document.getElementById('btn-sound').textContent = state.muted ? '🔇' : '🔊';
+        if (!state.muted) sfx.tap();
+        showToast(state.muted ? 'Sound OFF' : 'Sound ON');
+      });
+      const unlockAudio = () => {
+        bgm.unlock();
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+      };
+      window.addEventListener('pointerdown', unlockAudio, { passive: true });
+      window.addEventListener('keydown', unlockAudio, { passive: true });
+      document.addEventListener('visibilitychange', () => bgm.onVisibility());
+
+      document.getElementById('dock-players').addEventListener('click', () => { sfx.tap(); openRosterModal(); });
+      document.getElementById('dock-played').addEventListener('click', () => { sfx.tap(); openStatsModal(); });
+      document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+      document.getElementById('btn-recover-menu').addEventListener('click', () => {
+        document.getElementById('error-banner').classList.add('hidden');
+        go('menu');
+      });
+      window.onerror = () => { document.getElementById('error-banner').classList.remove('hidden'); return true; };
+      render();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  </script>
+</body>
+</html>
